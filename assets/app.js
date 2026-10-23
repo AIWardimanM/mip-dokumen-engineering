@@ -533,8 +533,8 @@ function loadContent(cb){
 }
 loadContent(function(){
   buildIndex();
-  if(REG.folder){var dv=document.getElementById("drive");dv.href=REG.folder;dv.hidden=false}
-  document.getElementById("upd").textContent="Daftar induk diperbarui "+fmt(REG.updated)+".";
+  var dv=document.getElementById("drive");if(REG.folder&&dv){dv.href=REG.folder;dv.hidden=false}
+  var up_=document.getElementById("upd");if(up_)up_.textContent="Daftar induk diperbarui "+fmt(REG.updated)+".";
   route();
 });
 })();
