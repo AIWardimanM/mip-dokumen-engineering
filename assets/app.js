@@ -1,6 +1,7 @@
 (function(){
 "use strict";
-var REG=window.MIP_REGISTER,CON=window.MIP_CONTENT||{};
+window.MIP_CONTENT=window.MIP_CONTENT||{};
+var REG=window.MIP_REGISTER,CON=window.MIP_CONTENT;
 var DOCS=REG.docs,main=document.getElementById("main");
 var JN={
   SOP:{full:"Standar Operasional Prosedur",c:"var(--sop)"},
@@ -33,12 +34,12 @@ function rx(t){return t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}
 function hl(txt,toks){if(!toks.length)return esc(txt);var re=new RegExp("("+toks.map(rx).join("|")+")","gi");return txt.split(re).map(function(p,i){return i%2?"<mark>"+esc(p)+"</mark>":esc(p)}).join("")}
 
 /* index */
-DOCS.forEach(function(d){
+function buildIndex(){DOCS.forEach(function(d){
   d.c=CON[d.id]||null;
   d.body=d.c?strs(d.c.blocks).join(" ").replace(/\*/g,"").replace(/\s+/g," "):"";
   d.head=(d.no+" "+d.judul+" "+d.seksi+" "+d.jenis+" "+JN[d.jenis].full).toLowerCase();
   d.hay=(d.head+" "+d.body).toLowerCase();
-});
+});}
 var SEKSI=[];DOCS.forEach(function(d){if(d.seksi&&SEKSI.indexOf(d.seksi)<0)SEKSI.push(d.seksi)});SEKSI.sort();
 
 function toks(){return S.q.toLowerCase().split(/\s+/).filter(Boolean)}
@@ -184,6 +185,7 @@ function viewDetail(id){
   if(c&&c.parent){var p=DOCS.filter(function(x){return x.id===c.parent})[0];if(p)parent='<p class="parent">Bagian dari <a href="#/d/'+p.id+'">'+esc(p.no)+" "+esc(p.judul)+"</a></p>"}
   var acts='';
   if(c)acts+='<a class="btn primary" id="pdf" href="#" role="button">'+ICON_DL+"Unduh PDF</a>";
+  else acts+='<a class="btn primary" id="pdf0" href="#" hidden>'+ICON_DL+"Unduh PDF asli</a>";
   if(d.link)acts+='<a class="btn" href="'+esc(d.link)+'" target="_blank" rel="noopener">'+ICON_EXT+"Buka sumber</a>";
   var h='<div class="dhead" style="--c:'+jn.c+'"><div class="wrap"><a class="back" href="#/">← Semua dokumen</a>'+
     '<div class="dno"><span class="tag">'+esc(d.jenis)+"</span>"+esc(d.no)+"</div><h1>"+esc(d.judul)+"</h1>"+parent+
@@ -193,7 +195,9 @@ function viewDetail(id){
     h+='<div class="wrap" style="padding-top:32px;padding-bottom:48px"><div class="nocontent" style="--c:'+jn.c+'"><h2>Isi dokumen belum dimuat</h2><p>'+
       (d.pending?"Dokumen ini belum memiliki nomor di daftar induk. ":"")+"Untuk saat ini, rujuk dokumen terkendali di Bitrix"+(d.link?" atau buka tautan sumber di atas.":".")+
       '</p><a class="btn" href="https://bitrix.mandiricoal.co.id" target="_blank" rel="noopener">Buka Bitrix</a></div></div>';
-    main.innerHTML=h;return;
+    main.innerHTML=h;
+    fetch("pdf/"+d.id+".pdf",{method:"HEAD"}).then(function(r){if(r.ok&&/pdf/i.test(r.headers.get("content-type")||"")){var a=document.getElementById("pdf0");if(a){a.href="pdf/"+d.id+".pdf";a.setAttribute("download",d.id+".pdf");a.hidden=false}}}).catch(function(){});
+    return;
   }
   var toc=tocOf(c.blocks);
   h+='<div class="wrap body"><nav class="toc" aria-label="Daftar isi"><h2>Daftar isi</h2><ol>'+
@@ -243,7 +247,20 @@ window.addEventListener("hashchange",route);
 document.addEventListener("keydown",function(e){
   if(e.key==="/"&&!/input|textarea|select/i.test((e.target.tagName||""))){var q=document.getElementById("q");if(q){e.preventDefault();q.focus()}}
 });
-if(REG.folder){var dv=document.getElementById("drive");dv.href=REG.folder;dv.hidden=false}
-document.getElementById("upd").textContent="Daftar induk diperbarui "+fmt(REG.updated)+".";
-route();
+function loadContent(cb){
+  var need=DOCS.filter(function(d){return d.hasContent&&!CON[d.id]}),left=need.length;
+  if(!left)return cb();
+  need.forEach(function(d){
+    var sc=document.createElement("script");
+    sc.src="assets/"+d.id.replace(/^MIP-/,"").replace(/-ENG-/,"-").toLowerCase()+".js";
+    sc.onload=sc.onerror=function(){if(--left===0)cb()};
+    document.head.appendChild(sc);
+  });
+}
+loadContent(function(){
+  buildIndex();
+  if(REG.folder){var dv=document.getElementById("drive");dv.href=REG.folder;dv.hidden=false}
+  document.getElementById("upd").textContent="Daftar induk diperbarui "+fmt(REG.updated)+".";
+  route();
+});
 })();
