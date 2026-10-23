@@ -18,3 +18,11 @@ window.MIP_AGENDA={
   range:"I3:N1001",
   csv:{url:"",barisAwal:4,kolomAwal:9}
 };
+
+window.MIP_AGENDA={
+  sheetId:"10sPTZo-GGXUnlf-fLMq1_R04F6EVKhGFf8dv12wEtLE",
+  sheet:"LIST_AGENDA",
+  range:"B3:G1001",
+  csv:{url:"",barisAwal:4,kolomAwal:9}
+};
+
