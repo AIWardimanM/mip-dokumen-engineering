@@ -4,14 +4,35 @@ window.MIP_CONTENT=window.MIP_CONTENT||{};
 var REG=window.MIP_REGISTER,CON=window.MIP_CONTENT;
 var DOCS=REG.docs,main=document.getElementById("main");
 var JN={
-  SOP:{full:"Standar Operasional Prosedur",c:"var(--sop)"},
-  INK:{full:"Instruksi Kerja",c:"var(--ink-c)"},
-  STD:{full:"Standar Parameter",c:"var(--std)"},
-  JSA:{full:"Job Safety Analysis",c:"var(--jsa)"}
+  SOP:{full:"Standar Operasional Prosedur",c:"var(--sop)",c2:"#E8A317",t:"#EEF0FA"},
+  INK:{full:"Instruksi Kerja",c:"var(--ink-c)",c2:"#C8702A",t:"#F1F2F5"},
+  STD:{full:"Standar Parameter",c:"var(--std)",c2:"#4FB98A",t:"#E8F5F0"},
+  JSA:{full:"Job Safety Analysis",c:"var(--jsa)",c2:"#E30613",t:"#FDF1E6"}
 };
 var ORDER=["SOP","INK","STD","JSA"];
 var MON=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
-var S={q:"",jenis:"all",seksi:"all",only:false};
+var S={q:"",jenis:"all",seksi:"all",tahap:"all",only:false};
+
+/* daur tambang: tahap -> dokumen. Untuk dokumen baru, tambahkan id-nya di TMAP
+   atau isi field "tahap" langsung di register.js (nilai: plan, svy, road, drain, rec). */
+var TAHAP=[
+  {k:"plan",n:"Perencanaan",s:"Rencana dan desain",c:"#3F4FC4",i:'<ellipse cx="12" cy="12" rx="9" ry="6.5"/><ellipse cx="12.8" cy="12.4" rx="5" ry="3.3"/><ellipse cx="13.4" cy="12.6" rx="1.6" ry="1"/>'},
+  {k:"svy",n:"Pengukuran",s:"Survei dan volume",c:"#0F8B8D",i:'<circle cx="12" cy="6.5" r="3"/><path d="M12 9.5V12M12 12l-5 9M12 12l5 9M12 12v9"/>'},
+  {k:"road",n:"Jalan dan Hauling",s:"Jalan dan angkut",c:"#D98200",i:'<path d="M8 21L10.5 3M16 21L13.5 3M12 5.5v2.5M12 11v3M12 17v3"/>'},
+  {k:"drain",n:"Penyaliran",s:"Air dan lumpur",c:"#2B7BD6",i:'<path d="M12 3C9 7.5 5.5 11 5.5 15a6.5 6.5 0 0013 0C18.5 11 15 7.5 12 3z"/>'},
+  {k:"rec",n:"Reklamasi",s:"Pemulihan lahan",c:"#2E8B3E",i:'<path d="M12 21v-8M12 13c0-4-3-6.5-7-6.5 0 4 3 6.5 7 6.5zM12 15c0-3.2 2.4-5.5 6.5-5.5 0 3.5-2.6 5.5-6.5 5.5z"/>'}
+];
+var TMAP={
+  "MIP-SOP-ENG-002":"plan","MIP-SOP-ENG-005":"plan","MIP-SOP-ENG-007":"plan","MIP-SOP-ENG-008":"plan",
+  "MIP-SOP-ENG-001":"svy","MIP-SOP-ENG-003":"svy","MIP-SOP-ENG-004":"svy","MIP-SOP-ENG-015":"svy","MIP-SOP-ENG-018":"svy",
+  "MIP-SOP-ENG-009":"road","MIP-SOP-ENG-010":"road","MIP-SOP-ENG-016":"road","MIP-SOP-ENG-017":"road",
+  "MIP-SOP-ENG-011":"drain","MIP-SOP-ENG-013":"drain","MIP-SOP-ENG-014":"drain",
+  "MIP-SOP-ENG-006":"rec","MIP-SOP-ENG-012":"rec",
+  "MIP-INK-ENG-001":"plan","MIP-INK-ENG-002":"svy","MIP-INK-ENG-003":"drain","MIP-INK-ENG-004":"road",
+  "MIP-INK-ENG-008":"svy","MIP-INK-ENG-009":"svy","MIP-INK-ENG-010":"svy",
+  "MIP-STD-ENG-001":"plan","MIP-STD-ENG-002":"plan","MIP-STD-ENG-003":"plan","MIP-STD-ENG-004":"svy",
+  "MIP-STD-ENG-005":"plan","MIP-STD-ENG-006":"plan","MIP-STD-ENG-007":"drain"
+};
 
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 var IDSET=null;
@@ -35,7 +56,7 @@ function hl(txt,toks){if(!toks.length)return esc(txt);var re=new RegExp("("+toks
 
 /* index */
 function buildIndex(){DOCS.forEach(function(d){
-  d.c=CON[d.id]||null;
+  d.c=CON[d.id]||null;d.tahap=d.tahap||TMAP[d.id]||"";
   d.body=d.c?strs(d.c.blocks).join(" ").replace(/\*/g,"").replace(/\s+/g," "):"";
   d.head=(d.no+" "+d.judul+" "+d.seksi+" "+d.jenis+" "+JN[d.jenis].full).toLowerCase();
   d.hay=(d.head+" "+d.body).toLowerCase();
@@ -43,8 +64,9 @@ function buildIndex(){DOCS.forEach(function(d){
 var SEKSI=[];DOCS.forEach(function(d){if(d.seksi&&SEKSI.indexOf(d.seksi)<0)SEKSI.push(d.seksi)});SEKSI.sort();
 
 function toks(){return S.q.toLowerCase().split(/\s+/).filter(Boolean)}
-function match(d,t,skipJenis){
+function match(d,t,skipJenis,skipTahap){
   if(!skipJenis&&S.jenis!=="all"&&d.jenis!==S.jenis)return false;
+  if(!skipTahap&&S.tahap!=="all"&&d.tahap!==S.tahap)return false;
   if(S.seksi!=="all"&&d.seksi!==S.seksi)return false;
   if(S.only&&!d.c)return false;
   return t.every(function(k){return d.hay.indexOf(k)>=0});
@@ -61,16 +83,58 @@ function snippet(d,t){
 
 /* list view */
 var ICON_SEARCH='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
-var CONTOUR='<svg class="contours" viewBox="0 0 400 260" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2"><path id="cl" vector-effect="non-scaling-stroke" d="M200 18C282 8 362 68 352 140C346 202 282 248 206 242C120 236 48 206 44 134C40 68 120 26 200 18Z"/>'+
-  [[.9,4],[.79,-6],[.68,9],[.57,-3],[.46,12],[.35,-8],[.24,5],[.13,-4]].map(function(a){return '<use href="#cl" transform="translate(200 130) rotate('+a[1]+') scale('+a[0]+') translate(-200 -130)"/>'}).join("")+
-  '</g></svg>';
+/* topografi: kontur minor/mayor, label RL, jalan hauling spiral, sump. Murni SVG, tanpa aset. */
+function r1(p){return (Math.round(p[0]*10)/10)+" "+(Math.round(p[1]*10)/10)}
+function hsh(s){var h=7,i;for(i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h}
+function topo(o){
+  var N=o.n,W=o.w,H=o.h,cx=o.cx,cy=o.cy,rx=o.rx,ry=o.ry,sx=o.sx,sy=o.sy,ev=o.every||5,ph=o.ph||0,sMin=.1,PI2=Math.PI*2;
+  function f(a,s){return 1+.10*Math.sin(2*a+ph+s*1.3)+.06*Math.sin(3*a+1.7+ph-s*.9)+.035*Math.sin(5*a+.6+s*2.1)}
+  function pt(s,a){var k=Math.pow(1-s,1.25),r=f(a,s);return [cx+sx*k+rx*s*r*Math.cos(a),cy+sy*k+ry*s*r*Math.sin(a)]}
+  function mid(a,b){return [(a[0]+b[0])/2,(a[1]+b[1])/2]}
+  function ring(s){var P=[],n=60,i,d;for(i=0;i<n;i++)P.push(pt(s,i/n*PI2));
+    d="M"+r1(mid(P[n-1],P[0]));for(i=0;i<n;i++)d+="Q"+r1(P[i])+" "+r1(mid(P[i],P[(i+1)%n]));return d+"Z"}
+  var minor="",major="",lab="",i,s,sIn=1-(N-1)*(1-sMin)/(N-1);
+  for(i=0;i<N;i++){
+    s=1-i*(1-sMin)/(N-1);
+    if(i%ev===0){
+      major+='<path class="tp-M" d="'+ring(s)+'"/>';
+      if(o.rl0!=null){
+        var a=o.la+i*.07,p=pt(s,a),rot=a*180/Math.PI+90;if(rot>90)rot-=180;if(rot<-90)rot+=180;
+        lab+='<text class="tp-l" transform="translate('+r1(p)+') rotate('+Math.round(rot)+')" dy="3.5">RL '+(o.rl0-i*5)+'</text>';
+      }
+    }else minor+='<path class="tp-m" d="'+ring(s)+'"/>';
+  }
+  var road="",u,steps=150;
+  for(u=0;u<=steps;u++){var q=u/steps;road+=(u?"L":"M")+r1(pt(.97-q*.6,o.ra+q*PI2*1.55))}
+  return '<svg class="'+o.cls+'" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="'+(o.par||"xMidYMid meet")+'" aria-hidden="true" focusable="false">'+
+    '<path class="tp-w" d="'+ring(sIn+.02)+'"/>'+minor+major+'<path class="tp-r" d="'+road+'"/>'+lab+'</svg>';
+}
+var _heroTopo="";
+function heroTopo(){return _heroTopo||(_heroTopo=topo({cls:"topo heroTopo",w:640,h:400,n:21,cx:335,cy:200,rx:250,ry:150,sx:-70,sy:28,ph:.4,la:-.85,ra:2.3,rl0:100,par:"xMaxYMid meet"}))}
+function docTopo(id){
+  var h=hsh(id);
+  return topo({cls:"topo docTopo",w:520,h:300,n:16,every:4,cx:300,cy:150,rx:196,ry:110,sx:-34-h%22,sy:8+h%16,ph:(h%628)/100,la:-.9,ra:(hsh(id+"r")%628)/100,rl0:60+(h%5)*10,par:"xMaxYMid meet"});
+}
+/* siluet jenjang (bench) tampak samping: tepi bawah hero */
+function benches(){
+  function prof(y0,dy,bm,fc,fl){var p=[[0,y0]],x=130,y=y0,i;p.push([x,y]);
+    for(i=0;i<4;i++){x+=fc;y+=dy;p.push([x,y]);x+=bm;p.push([x,y])}
+    x+=fl;p.push([x,y]);
+    for(i=0;i<3;i++){x+=fc;y-=dy;p.push([x,y]);x+=bm*.8;p.push([x,y])}
+    p.push([1200,y]);return p}
+  function pts(p){return p.map(function(a){return a[0]+" "+a[1]}).join("L")}
+  var back=prof(8,8,74,14,170),front=prof(26,11,64,18,210);
+  return '<svg class="benches" viewBox="0 0 1200 80" preserveAspectRatio="none" aria-hidden="true" focusable="false">'+
+    '<path class="bb" d="M'+pts(back)+'L1200 80L0 80Z"/><path class="bf" d="M'+pts(front)+'L1200 80L0 80Z"/>'+
+    '<path class="bc" d="M'+pts(front)+'"/></svg>';
+}
 
 function viewList(){
   document.title="Dokumen SOP dan Standar · Engineering · Mandiri Intiperkasa";
   main.innerHTML=
-  '<section class="hero">'+CONTOUR+'<div class="wrap"><h1>SOP, INK, dan standar Engineering</h1>'+
-  '<p>Daftar induk dokumen Departemen Engineering, semua seksi. Dokumen yang isinya sudah dimuat bisa dibaca langsung di sini, dicari per kata, dan diunduh sebagai PDF.</p></div></section>'+
-  '<div class="wrap"><div class="tools">'+
+  '<section class="hero">'+heroTopo()+'<div class="wrap"><span class="eyebrow">Kaidah Pertambangan yang Baik</span><h1>SOP, INK, dan standar Engineering</h1>'+
+  '<p>Daftar induk dokumen Departemen Engineering, semua seksi. Dokumen yang isinya sudah dimuat bisa dibaca langsung di sini, dicari per kata, dan diunduh sebagai PDF.</p></div>'+benches()+'</section>'+
+  '<div class="wrap"><section class="cycle" aria-labelledby="cyh"><div class="cy-h"><b id="cyh">Daur tambang</b><span>Pilih satu tahap untuk menyaring dokumen</span></div><ol class="cy" id="cy"></ol></section><div class="tools">'+
   '<div class="search" role="search">'+ICON_SEARCH+'<input id="q" type="search" autocomplete="off" aria-label="Cari dokumen" placeholder="Cari nomor, judul, atau isi dokumen (tekan / untuk mulai)"></div>'+
   '<div class="row"><div class="seg" id="tabs" role="group" aria-label="Jenis dokumen"></div></div>'+
   '<div class="row"><span class="lbl">Seksi</span><div class="seg" id="sek" role="group" aria-label="Seksi"></div>'+
@@ -82,8 +146,9 @@ function viewList(){
   document.getElementById("only").addEventListener("change",function(e){S.only=e.target.checked;update()});
   document.getElementById("tabs").addEventListener("click",function(e){var b=e.target.closest("[data-j]");if(b){S.jenis=b.dataset.j;update()}});
   document.getElementById("sek").addEventListener("click",function(e){var b=e.target.closest("[data-s]");if(b){S.seksi=b.dataset.s;update()}});
+  document.getElementById("cy").addEventListener("click",function(e){var b=e.target.closest("[data-t]");if(b){S.tahap=S.tahap===b.dataset.t?"all":b.dataset.t;update()}});
   document.getElementById("res").addEventListener("click",function(e){
-    if(e.target.closest("[data-reset]")){S.q="";S.jenis="all";S.seksi="all";S.only=false;q.value="";document.getElementById("only").checked=false;update();return}
+    if(e.target.closest("[data-reset]")){S.q="";S.jenis="all";S.seksi="all";S.tahap="all";S.only=false;q.value="";document.getElementById("only").checked=false;update();return}
     var tr=e.target.closest("tr[data-id]");if(tr&&!e.target.closest("a"))location.hash="#/d/"+tr.dataset.id;
   });
   update();
@@ -99,18 +164,23 @@ function update(){
   h='<button class="chip" type="button" data-s="all" aria-pressed="'+(S.seksi==="all")+'">Semua</button>';
   SEKSI.forEach(function(s){h+='<button class="chip" type="button" data-s="'+esc(s)+'" aria-pressed="'+(S.seksi===s)+'">'+esc(s)+"</button>"});
   document.getElementById("sek").innerHTML=h;
+  var tc={};TAHAP.forEach(function(x){tc[x.k]=0});DOCS.forEach(function(d){if(d.tahap&&match(d,t,false,true))tc[d.tahap]++});
+  h="";TAHAP.forEach(function(x,n){h+='<li><button class="cy-b" type="button" data-t="'+x.k+'" style="--t:'+x.c+'" aria-pressed="'+(S.tahap===x.k)+'">'+
+    '<span class="cy-n">0'+(n+1)+'</span><span class="cy-c">'+tc[x.k]+' dok.</span>'+
+    '<span class="cy-i"><svg viewBox="0 0 24 24" aria-hidden="true">'+x.i+'</svg></span><span class="cy-l">'+x.n+'<small>'+x.s+'</small></span></button></li>'});
+  document.getElementById("cy").innerHTML=h;
 
   var list=DOCS.filter(function(d){return match(d,t)});
   document.getElementById("cnt").textContent="Menampilkan "+list.length+" dari "+DOCS.length+" dokumen";
   var res=document.getElementById("res");
   if(!list.length){
-    res.innerHTML='<div class="empty"><b>Tidak ada dokumen yang cocok</b>Coba kata kunci lain, atau tampilkan semua jenis dan seksi.<br><button class="btn" type="button" data-reset>Hapus pencarian dan filter</button></div>';return;
+    res.innerHTML='<div class="empty"><b>Tidak ada dokumen yang cocok</b>Coba kata kunci lain, atau tampilkan semua jenis, seksi, dan tahap.<br><button class="btn" type="button" data-reset>Hapus pencarian dan filter</button></div>';return;
   }
   h='<table class="reg"><thead><tr><th scope="col">Nomor</th><th scope="col">Judul</th><th scope="col">Seksi</th><th scope="col">Berlaku</th><th scope="col">Rev</th></tr></thead><tbody>';
   var last="";
   list.forEach(function(d){
     if(S.jenis==="all"&&d.jenis!==last){last=d.jenis;var n=list.filter(function(x){return x.jenis===last}).length;
-      h+='<tr class="gh"><td colspan="5">'+esc(JN[last].full)+'<span>'+n+" dokumen</span></td></tr>"}
+      h+='<tr class="gh" style="--c:'+JN[last].c+'"><td colspan="5">'+esc(JN[last].full)+'<span>'+n+" dokumen</span></td></tr>"}
     var c=JN[d.jenis].c;
     h+='<tr class="r" data-id="'+d.id+'" style="--c:'+c+'"><td class="no">'+hl(d.pending?d.no:d.no,t)+"</td>"+
     '<td class="ti"><a href="#/d/'+d.id+'">'+hl(d.judul,t)+"</a>"+
@@ -187,7 +257,7 @@ function viewDetail(id){
   if(c)acts+='<a class="btn primary" id="pdf" href="#" role="button">'+ICON_DL+"Unduh PDF</a>";
   else acts+='<a class="btn primary" id="pdf0" href="#" hidden>'+ICON_DL+"Unduh PDF asli</a>";
   if(d.link)acts+='<a class="btn" href="'+esc(d.link)+'" target="_blank" rel="noopener">'+ICON_EXT+"Buka sumber</a>";
-  var h='<div class="dhead" style="--c:'+jn.c+'"><div class="wrap"><a class="back" href="#/">← Semua dokumen</a>'+
+  var h='<div class="dhead" style="--c:'+jn.c+';--c2:'+jn.c2+';--tint:'+jn.t+'">'+docTopo(d.id)+'<div class="wrap"><a class="back" href="#/">← Semua dokumen</a>'+
     '<div class="dno"><span class="tag">'+esc(d.jenis)+"</span>"+esc(d.no)+"</div><h1>"+esc(d.judul)+"</h1>"+parent+
     '<dl class="meta">'+meta+"</dl>"+(acts?'<div class="actions">'+acts+"</div>":"")+'<p class="hint" id="hint"></p>'+
     '<div class="print-note">Salinan cetak dari website. Dokumen yang dicetak atau disimpan di luar bitrix.mandiricoal.co.id berstatus Dokumen Tidak Terkendali.</div></div></div>';
