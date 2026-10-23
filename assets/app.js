@@ -247,7 +247,7 @@ var ICON_EXT='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 
 
 function viewDetail(id){
   var d=DOCS.filter(function(x){return x.id===id})[0];
-  if(!d){main.innerHTML='<div class="wrap" style="padding:48px 24px"><div class="empty"><b>Dokumen tidak ditemukan</b><a class="btn" href="#/">Kembali ke daftar</a></div></div>';return}
+  if(!d){main.innerHTML='<div class="wrap" style="padding:48px 24px"><div class="empty"><b>Dokumen tidak ditemukan</b><a class="btn" href="#/dokumen">Kembali ke daftar</a></div></div>';return}
   var c=d.c,jn=JN[d.jenis];
   document.title=d.no+" "+d.judul+" · Mandiri Intiperkasa";
   var meta='<div><dt>Revisi</dt><dd>'+esc(d.rev||"—")+'</dd></div><div><dt>Berlaku</dt><dd>'+fmt(d.efektif)+'</dd></div>'+(d.tglDok&&d.tglDok!==d.efektif?'<div><dt>Tanggal dokumen</dt><dd>'+fmt(d.tglDok)+"</dd></div>":"")+'<div><dt>Seksi</dt><dd>ENG – '+esc(d.seksi)+"</dd></div>"+(d.pages?'<div><dt>Halaman</dt><dd>'+d.pages+"</dd></div>":"");
@@ -257,7 +257,7 @@ function viewDetail(id){
   if(c)acts+='<a class="btn primary" id="pdf" href="#" role="button">'+ICON_DL+"Unduh PDF</a>";
   else acts+='<a class="btn primary" id="pdf0" href="#" hidden>'+ICON_DL+"Unduh PDF asli</a>";
   if(d.link)acts+='<a class="btn" href="'+esc(d.link)+'" target="_blank" rel="noopener">'+ICON_EXT+"Buka sumber</a>";
-  var h='<div class="dhead" style="--c:'+jn.c+';--c2:'+jn.c2+';--tint:'+jn.t+'">'+docTopo(d.id)+'<div class="wrap"><a class="back" href="#/">← Semua dokumen</a>'+
+  var h='<div class="dhead" style="--c:'+jn.c+';--c2:'+jn.c2+';--tint:'+jn.t+'">'+docTopo(d.id)+'<div class="wrap"><a class="back" href="#/dokumen">← Semua dokumen</a>'+
     '<div class="dno"><span class="tag">'+esc(d.jenis)+"</span>"+esc(d.no)+"</div><h1>"+esc(d.judul)+"</h1>"+parent+
     '<dl class="meta">'+meta+"</dl>"+(acts?'<div class="actions">'+acts+"</div>":"")+'<p class="hint" id="hint"></p>'+
     '<div class="print-note">Salinan cetak dari website. Dokumen yang dicetak atau disimpan di luar bitrix.mandiricoal.co.id berstatus Dokumen Tidak Terkendali.</div></div></div>';
@@ -423,12 +423,97 @@ function setTab(k){
   [].forEach.call(document.querySelectorAll(".tabs a"),function(a){if(a.dataset.k===k)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
 }
 
+/* halaman beranda: data di assets/beranda.js */
+var _ht="";
+function homeTopo(){return _ht||(_ht=topo({cls:"topo heroTopo",w:640,h:400,n:21,cx:335,cy:200,rx:250,ry:150,sx:-76,sy:10,ph:3.3,la:-.8,ra:1.4,rl0:100,par:"xMaxYMid meet"}))}
+function todayISO(){var d=new Date(),m=d.getMonth()+1,x=d.getDate();return d.getFullYear()+"-"+(m<10?"0":"")+m+"-"+(x<10?"0":"")+x}
+function okLink(u){return /^(https?:\/\/|#\/)/i.test(u||"")}
+function linkBtn(u,t){return okLink(u)?'<a class="btn" href="'+esc(u)+'"'+(/^https?:/i.test(u)?' target="_blank" rel="noopener"':'')+'>'+esc(t||"Selengkapnya")+'</a>':""}
+/* lightbox */
+var LB={items:[],i:0,from:null};
+function lbEl(){
+  var d=document.getElementById("lb");if(d)return d;
+  d=document.createElement("div");d.id="lb";d.className="lb";d.hidden=true;d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-label","Tampilan gambar");
+  d.innerHTML='<button class="lb-x" type="button" aria-label="Tutup">×</button><button class="lb-s lb-p" type="button" aria-label="Sebelumnya">‹</button><figure><img alt=""><figcaption></figcaption></figure><button class="lb-s lb-n" type="button" aria-label="Berikutnya">›</button>';
+  document.body.appendChild(d);
+  d.addEventListener("click",function(e){
+    if(e.target===d||e.target.tagName==="FIGURE"||e.target.closest(".lb-x"))lbClose();
+    else if(e.target.closest(".lb-p"))lbStep(-1);else if(e.target.closest(".lb-n"))lbStep(1);
+  });
+  document.addEventListener("keydown",function(e){
+    if(d.hidden)return;
+    if(e.key==="Escape")lbClose();else if(e.key==="ArrowLeft")lbStep(-1);else if(e.key==="ArrowRight")lbStep(1);
+    else if(e.key==="Tab"){e.preventDefault();d.querySelector(".lb-x").focus()}
+  });
+  return d;
+}
+function lbShow(){
+  var d=lbEl(),it=LB.items[LB.i],img=d.querySelector("img"),cap=d.querySelector("figcaption");
+  img.src=it.src;img.alt=it.alt||it.judul||it.caption||"";
+  cap.innerHTML=(it.judul||it.caption?'<b>'+esc(it.judul||it.caption)+'</b>':"")+(it.tanggal?' <span>'+fmt(it.tanggal)+'</span>':"")+(okLink(it.link)?' <a href="'+esc(it.link)+'" target="_blank" rel="noopener">Buka tautan</a>':"")+
+    ' <a href="'+esc(it.src)+'" target="_blank" rel="noopener">Ukuran penuh</a>';
+  d.classList.toggle("one",LB.items.length<2);
+}
+function lbOpen(items,i,from){var d=lbEl();LB.items=items;LB.i=i;LB.from=from;lbShow();d.hidden=false;document.body.classList.add("lb-open");d.querySelector(".lb-x").focus()}
+function lbStep(n){LB.i=(LB.i+n+LB.items.length)%LB.items.length;lbShow()}
+function lbClose(){var d=lbEl();d.hidden=true;document.body.classList.remove("lb-open");if(LB.from&&document.body.contains(LB.from))LB.from.focus()}
+
+function viewHome(){
+  document.title="Beranda · Dokumen Engineering · Mandiri Intiperkasa";
+  var B=window.MIP_BERANDA||{},td=todayISO();
+  var live=function(x){return x&&!(x.sampai&&x.sampai<td)};
+  var ann=(B.pengumuman||[]).filter(function(a){return live(a)&&a.judul});
+  ann.sort(function(a,b){return (b.penting?1:0)-(a.penting?1:0)||String(b.tanggal||"").localeCompare(String(a.tanggal||""))});
+  var pos=(B.poster||[]).filter(function(p){return live(p)&&p.src});
+  var gal=(B.galeri||[]).filter(function(g){return live(g)&&g.src});
+  var nm=0,kd=(window.MIP_PAGES&&window.MIP_PAGES.kontak&&window.MIP_PAGES.kontak.data)||{};Object.keys(kd).forEach(function(k){nm+=kd[k].length});
+  var nl=0;((window.MIP_LINKS&&window.MIP_LINKS.groups)||[]).forEach(function(g){nl+=(g.items||[]).length});
+  var img=function(src,alt){return '<img src="'+esc(src)+'" alt="'+esc(alt||"")+'" loading="lazy" onerror="this.parentNode.classList.add(\'miss\')">'};
+  var h='<section class="hero">'+homeTopo()+'<div class="wrap"><span class="eyebrow">'+esc(B.eyebrow||"Beranda")+'</span><h1>'+esc(B.judul||"Dokumen dan informasi Engineering")+'</h1>'+
+    '<p>'+esc(B.deskripsi||"Pusat dokumen SOP, standar, tautan kerja, dan kontak Departemen Engineering PT Mandiri Intiperkasa.")+'</p></div>'+benches()+'</section><div class="wrap hm">';
+  if(ann.length){
+    h+='<section class="hm-s" aria-labelledby="h-an"><h2 id="h-an">Pengumuman<span>'+ann.length+' info</span></h2><div class="an-l">';
+    ann.forEach(function(a){
+      h+='<article class="an'+(a.penting?' hot':'')+'"><div class="an-m"><span class="an-t'+(a.penting?'':' info')+'">'+(a.penting?'Penting':'Info')+'</span>'+(a.tanggal?'<time datetime="'+esc(a.tanggal)+'">'+fmt(a.tanggal)+'</time>':'')+'</div>'+
+        '<h3>'+esc(a.judul)+'</h3>'+(a.isi?'<p>'+inl(a.isi)+'</p>':'')+linkBtn(a.link,a.tombol)+'</article>';
+    });
+    h+='</div></section>';
+  }
+  h+='<section class="hm-s" aria-labelledby="h-qa"><h2 id="h-qa">Akses cepat</h2><ul class="qa">'+
+    [["#/dokumen","Dokumen ENG MIP","SOP, INK, dan standar","<b>"+DOCS.length+"</b> dokumen","#3F4FC4"],
+     ["#/tautan","Daftar Tautan","Aplikasi dan situs kerja",nl?"<b>"+nl+"</b> tautan":"","#0F8B8D"],
+     ["#/struktur","Struktur Organisasi","Engineering, Site, dan Kantor Pusat","","#D98200"],
+     ["#/kontak","Daftar Email","Cari dan salin email",nm?"<b>"+nm+"</b> email":"","#2E8B3E"]].map(function(x){
+      return '<li><a class="qa-c" href="'+x[0]+'" style="--t:'+x[4]+'"><span class="qa-n">'+x[1]+'</span><span class="qa-d">'+x[2]+'</span>'+(x[3]?'<span class="qa-k">'+x[3]+'</span>':"")+'<span class="qa-go" aria-hidden="true">→</span></a></li>'}).join("")+'</ul></section>';
+  if(pos.length){
+    h+='<section class="hm-s" aria-labelledby="h-ps"><h2 id="h-ps">Poster dan materi<span>Klik untuk memperbesar</span></h2><ul class="ps">';
+    pos.forEach(function(p,i){h+='<li><button class="pc" type="button" data-lb="p" data-i="'+i+'"><span class="pc-i">'+img(p.src,p.alt||p.judul)+'<span class="pc-m">Gambar tidak ditemukan</span></span>'+
+      '<span class="pc-t">'+esc(p.judul||"")+'</span>'+(p.tanggal?'<span class="pc-d">'+fmt(p.tanggal)+'</span>':"")+'</button></li>'});
+    h+='</ul></section>';
+  }
+  if(gal.length){
+    h+='<section class="hm-s" aria-labelledby="h-gl"><h2 id="h-gl">Galeri foto<span>'+gal.length+' foto</span></h2><ul class="gl">';
+    gal.forEach(function(g,i){h+='<li><button class="gc" type="button" data-lb="g" data-i="'+i+'"><span class="gc-i">'+img(g.src,g.alt||g.caption)+'<span class="pc-m">Gambar tidak ditemukan</span></span>'+(g.caption?'<span class="gc-t">'+esc(g.caption)+'</span>':"")+'</button></li>'});
+    h+='</ul></section>';
+  }
+  main.innerHTML=h+'</div>';
+  main.querySelector(".hm").addEventListener("click",function(e){
+    var b=e.target.closest("[data-lb]");if(!b)return;
+    lbOpen(b.dataset.lb==="p"?pos:gal,+b.dataset.i,b);
+  });
+}
+
 /* router */
 function route(){
-  var m=location.hash.match(/^#\/d\/([\w-]+)/);
-  var pk=(location.hash.match(/^#\/(struktur|kontak)\/?$/)||[])[1];
-  if(m)viewDetail(m[1]);else if(/^#\/tautan\/?$/.test(location.hash))viewLinks();else if(pk)viewPage(pk);else viewList();
-  setTab(pk||(/^#\/tautan/.test(location.hash)?"tautan":"dok"));
+  var hs=location.hash,m=hs.match(/^#\/d\/([\w-]+)/);
+  var pk=(hs.match(/^#\/(struktur|kontak)\/?$/)||[])[1],tab;
+  if(m){viewDetail(m[1]);tab="dok"}
+  else if(/^#\/tautan\/?$/.test(hs)){viewLinks();tab="tautan"}
+  else if(pk){viewPage(pk);tab=pk}
+  else if(/^#\/dokumen\/?$/.test(hs)){viewList();tab="dok"}
+  else{viewHome();tab="beranda"}
+  setTab(tab);
+  var lb=document.getElementById("lb");if(lb&&!lb.hidden)lbClose();
   window.scrollTo(0,0);
 }
 window.addEventListener("hashchange",route);
