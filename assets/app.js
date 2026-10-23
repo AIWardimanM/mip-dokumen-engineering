@@ -314,7 +314,7 @@ function viewLinks(){
   document.title="Tautan Operasional · Mandiri Intiperkasa";
   var G=((window.MIP_LINKS&&window.MIP_LINKS.groups)||[]).slice(),pal=TAHAP.map(function(x){return x.c}),k=0,h;
   if(REG.folder)G.push({title:"Dokumen Engineering",items:[{name:"Folder Drive",desc:"Berkas sumber daftar induk",url:REG.folder}]});
-  h='<section class="hero">'+linkTopo()+'<div class="wrap"><span class="eyebrow">Akses cepat</span><h1>Tautan operasional harian</h1>'+
+  h='<section class="hero">'+linkTopo()+'<div class="wrap"><span class="eyebrow">Akses cepat</span><h1>Tautan Operasional Harian</h1>'+
     '<p>Aplikasi dan situs yang sering dipakai Departemen Engineering. Semua tautan terbuka di tab baru.</p></div>'+benches()+'</section><div class="wrap lk">';
   G.forEach(function(g){
     var items=(g.items||[]).filter(function(i){return i&&/^https?:\/\//i.test(i.url||"")});if(!items.length)return;
