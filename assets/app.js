@@ -307,10 +307,34 @@ function setupPdf(d){
   });
 }
 
+/* halaman tautan operasional */
+var _lt="";
+function linkTopo(){return _lt||(_lt=topo({cls:"topo heroTopo",w:640,h:400,n:21,cx:335,cy:200,rx:250,ry:150,sx:-60,sy:-34,ph:2.1,la:-1.1,ra:.7,rl0:100,par:"xMaxYMid meet"}))}
+function viewLinks(){
+  document.title="Tautan Operasional · Mandiri Intiperkasa";
+  var G=((window.MIP_LINKS&&window.MIP_LINKS.groups)||[]).slice(),pal=TAHAP.map(function(x){return x.c}),k=0,h;
+  if(REG.folder)G.push({title:"Dokumen Engineering",items:[{name:"Folder Drive",desc:"Berkas sumber daftar induk",url:REG.folder}]});
+  h='<section class="hero">'+linkTopo()+'<div class="wrap"><span class="eyebrow">Akses cepat</span><h1>Tautan operasional harian</h1>'+
+    '<p>Aplikasi dan situs yang sering dipakai Departemen Engineering. Semua tautan terbuka di tab baru.</p></div>'+benches()+'</section><div class="wrap lk">';
+  G.forEach(function(g){
+    var items=(g.items||[]).filter(function(i){return i&&/^https?:\/\//i.test(i.url||"")});if(!items.length)return;
+    h+='<section class="lg"><h2>'+esc(g.title||"Tautan")+'<span>'+items.length+' tautan</span></h2><ul class="lc">';
+    items.forEach(function(i){
+      var host="";try{host=new URL(i.url).hostname}catch(e){}
+      h+='<li><a class="lcard" href="'+esc(i.url)+'" target="_blank" rel="noopener noreferrer" style="--t:'+pal[k++%pal.length]+'">'+
+        '<span class="lk-n">'+esc(i.name)+'</span>'+ICON_EXT+(i.desc?'<span class="lk-d">'+esc(i.desc)+'</span>':'')+'<span class="lk-h">'+esc(host)+'</span></a></li>';
+    });
+    h+='</ul></section>';
+  });
+  if(!k)h+='<div class="empty"><b>Belum ada tautan</b>Tambahkan tautan di assets/links.js.</div>';
+  main.innerHTML=h+'</div>';
+}
+
 /* router */
 function route(){
   var m=location.hash.match(/^#\/d\/([\w-]+)/);
-  if(m)viewDetail(m[1]);else viewList();
+  if(m)viewDetail(m[1]);else if(/^#\/tautan\/?$/.test(location.hash))viewLinks();else viewList();
+  var nl=document.getElementById("navlk");if(nl){if(/^#\/tautan/.test(location.hash))nl.setAttribute("aria-current","page");else nl.removeAttribute("aria-current")}
   window.scrollTo(0,0);
 }
 window.addEventListener("hashchange",route);
