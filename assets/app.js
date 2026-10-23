@@ -505,6 +505,7 @@ function viewHome(){
 
 /* router */
 function route(){
+  if(!location.hash||location.hash==="#"||location.hash==="#/")history.replaceState(null,"","#/beranda");
   var hs=location.hash,m=hs.match(/^#\/d\/([\w-]+)/);
   var pk=(hs.match(/^#\/(struktur|kontak)\/?$/)||[])[1],tab;
   if(m){viewDetail(m[1]);tab="dok"}
