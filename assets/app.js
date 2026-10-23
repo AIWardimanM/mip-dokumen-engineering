@@ -289,7 +289,7 @@ function setupToc(){
   var io=new IntersectionObserver(function(es){
     es.forEach(function(en){if(en.isIntersecting){links.forEach(function(l){l.removeAttribute("aria-current")});
       var l=links.filter(function(x){return x.dataset.t===en.target.dataset.sec})[0];if(l)l.setAttribute("aria-current","true")}});
-  },{rootMargin:"-96px 0px -70% 0px"});
+  },{rootMargin:"-72px 0px -70% 0px"});
   secs.forEach(function(s){io.observe(s)});
 }
 function setupPdf(d){
@@ -314,7 +314,7 @@ function viewLinks(){
   document.title="Tautan Operasional · Mandiri Intiperkasa";
   var G=((window.MIP_LINKS&&window.MIP_LINKS.groups)||[]).slice(),pal=TAHAP.map(function(x){return x.c}),k=0,h;
   if(REG.folder)G.push({title:"Dokumen Engineering",items:[{name:"Folder Drive",desc:"Berkas sumber daftar induk",url:REG.folder}]});
-  h='<section class="hero">'+linkTopo()+'<div class="wrap"><span class="eyebrow">Akses cepat</span><h1>Tautan Operasional Harian</h1>'+
+  h='<section class="hero">'+linkTopo()+'<div class="wrap"><span class="eyebrow">Akses cepat</span><h1>Tautan operasional harian</h1>'+
     '<p>Aplikasi dan situs yang sering dipakai Departemen Engineering. Semua tautan terbuka di tab baru.</p></div>'+benches()+'</section><div class="wrap lk">';
   G.forEach(function(g){
     var items=(g.items||[]).filter(function(i){return i&&/^https?:\/\//i.test(i.url||"")});if(!items.length)return;
@@ -330,11 +330,30 @@ function viewLinks(){
   main.innerHTML=h+'</div>';
 }
 
+/* halaman tab: struktur organisasi dan kontak email (isi diatur di assets/halaman.js) */
+var PGDEF={
+  struktur:{judul:"Struktur Organisasi MIP",eyebrow:"Organisasi",deskripsi:"Bagan struktur organisasi PT Mandiri Intiperkasa."},
+  kontak:{judul:"Kontak Email MIP",eyebrow:"Kontak",deskripsi:"Daftar kontak email PT Mandiri Intiperkasa."}
+};
+var _pt={};
+function pageTopo(k){return _pt[k]||(_pt[k]=topo({cls:"topo heroTopo",w:640,h:400,n:21,cx:335,cy:200,rx:250,ry:150,sx:-64,sy:20,ph:(hsh(k)%628)/100,la:-.95,ra:(hsh(k+"r")%628)/100,rl0:100,par:"xMaxYMid meet"}))}
+function viewPage(k){
+  var D=PGDEF[k],P=(window.MIP_PAGES&&window.MIP_PAGES[k])||{},isi=String(P.isi||"").trim(),jd=P.judul||D.judul;
+  document.title=jd+" · Mandiri Intiperkasa";
+  main.innerHTML='<section class="hero">'+pageTopo(k)+'<div class="wrap"><span class="eyebrow">'+esc(P.eyebrow||D.eyebrow)+'</span><h1>'+esc(jd)+'</h1>'+
+    '<p>'+esc(P.deskripsi||D.deskripsi)+'</p></div>'+benches()+'</section>'+
+    '<div class="wrap pg">'+(isi?'<div class="page">'+isi+'</div>':'<div class="empty"><b>Segera hadir</b>Halaman ini sedang disiapkan.</div>')+'</div>';
+}
+function setTab(k){
+  [].forEach.call(document.querySelectorAll(".tabs a"),function(a){if(a.dataset.k===k)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+}
+
 /* router */
 function route(){
   var m=location.hash.match(/^#\/d\/([\w-]+)/);
-  if(m)viewDetail(m[1]);else if(/^#\/tautan\/?$/.test(location.hash))viewLinks();else viewList();
-  var nl=document.getElementById("navlk");if(nl){if(/^#\/tautan/.test(location.hash))nl.setAttribute("aria-current","page");else nl.removeAttribute("aria-current")}
+  var pk=(location.hash.match(/^#\/(struktur|kontak)\/?$/)||[])[1];
+  if(m)viewDetail(m[1]);else if(/^#\/tautan\/?$/.test(location.hash))viewLinks();else if(pk)viewPage(pk);else viewList();
+  setTab(pk||(/^#\/tautan/.test(location.hash)?"tautan":"dok"));
   window.scrollTo(0,0);
 }
 window.addEventListener("hashchange",route);
