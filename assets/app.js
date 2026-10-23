@@ -333,16 +333,91 @@ function viewLinks(){
 /* halaman tab: struktur organisasi dan kontak email (isi diatur di assets/halaman.js) */
 var PGDEF={
   struktur:{judul:"Struktur Organisasi MIP",eyebrow:"Organisasi",deskripsi:"Bagan struktur organisasi PT Mandiri Intiperkasa."},
-  kontak:{judul:"Kontak Email MIP",eyebrow:"Kontak",deskripsi:"Daftar kontak email PT Mandiri Intiperkasa."}
+  kontak:{judul:"Daftar Email MIP",eyebrow:"Kontak",deskripsi:"Daftar kontak email PT Mandiri Intiperkasa."}
 };
 var _pt={};
 function pageTopo(k){return _pt[k]||(_pt[k]=topo({cls:"topo heroTopo",w:640,h:400,n:21,cx:335,cy:200,rx:250,ry:150,sx:-64,sy:20,ph:(hsh(k)%628)/100,la:-.95,ra:(hsh(k+"r")%628)/100,rl0:100,par:"xMaxYMid meet"}))}
+/* tab Daftar Email: pencarian + filter divisi + salin */
+function initials(n){var p=n.replace(/[^A-Za-z ]/g," ").trim().split(/\s+/);return ((p[0]||"?").charAt(0)+(p.length>1?p[p.length-1].charAt(0):"")).toUpperCase()}
+function copyText(s,btn){
+  var o=btn.textContent;
+  function done(){btn.textContent="Tersalin";btn.classList.add("ok");setTimeout(function(){btn.textContent=o;btn.classList.remove("ok")},1400)}
+  function fb(){var a=document.createElement("textarea");a.value=s;a.style.cssText="position:fixed;opacity:0";document.body.appendChild(a);a.select();try{document.execCommand("copy");done()}catch(e){}document.body.removeChild(a)}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s).then(done,fb);else fb();
+}
+function viewKontak(P,box){
+  var D=P.data||{},rows=[],divs=Object.keys(D),K={q:"",d:"all"},shown=[];
+  divs.forEach(function(d){D[d].forEach(function(r){rows.push({n:r[0],e:r[1],d:d,x:/@(gmail|yahoo)\./i.test(r[1]),h:(r[0]+" "+r[1]+" "+d).toLowerCase()})})});
+  box.innerHTML='<div class="kt"><div class="tools"><div class="search" role="search">'+ICON_SEARCH+
+    '<input id="q" type="search" autocomplete="off" aria-label="Cari nama, email, atau divisi" placeholder="Cari nama, email, atau divisi (tekan / untuk mulai)"></div>'+
+    '<div class="row"><span class="lbl">Divisi</span><div class="seg" id="kd" role="group" aria-label="Divisi"></div></div></div>'+
+    '<div class="kt-bar"><div class="count" id="kc" aria-live="polite"></div><button class="btn" type="button" id="kall">Salin semua email yang tampil</button></div><div id="kr"></div></div>';
+  var q=document.getElementById("q");
+  q.addEventListener("input",function(){K.q=q.value;up()});
+  box.addEventListener("click",function(e){
+    var b=e.target.closest("[data-d]");if(b){K.d=b.dataset.d;up();return}
+    b=e.target.closest("[data-e]");if(b){copyText(b.dataset.e,b);return}
+    if(e.target.closest("[data-reset]")){K.q="";K.d="all";q.value="";up();return}
+    if(e.target.closest("#kall"))copyText(shown.map(function(r){return r.e}).filter(function(v,i,a){return a.indexOf(v)===i}).join("; "),document.getElementById("kall"));
+  });
+  function up(){
+    var t=K.q.toLowerCase().split(/\s+/).filter(Boolean),cnt={},all=0,h="",list;
+    function mq(r){return t.every(function(k){return r.h.indexOf(k)>=0})}
+    rows.forEach(function(r){if(mq(r)){cnt[r.d]=(cnt[r.d]||0)+1;all++}});
+    h='<button class="chip" type="button" data-d="all" aria-pressed="'+(K.d==="all")+'">Semua<span class="n">'+all+'</span></button>';
+    divs.forEach(function(d){if(cnt[d]||K.d===d)h+='<button class="chip" type="button" data-d="'+esc(d)+'" aria-pressed="'+(K.d===d)+'">'+esc(d)+'<span class="n">'+(cnt[d]||0)+'</span></button>'});
+    document.getElementById("kd").innerHTML=h;
+    list=rows.filter(function(r){return mq(r)&&(K.d==="all"||r.d===K.d)});shown=list;
+    document.getElementById("kc").textContent="Menampilkan "+list.length+" dari "+rows.length+" email";
+    document.getElementById("kall").hidden=!list.length;
+    var res=document.getElementById("kr");
+    if(!list.length){res.innerHTML='<div class="empty"><b>Tidak ada email yang cocok</b>Coba kata kunci lain atau pilih divisi lain.<br><button class="btn" type="button" data-reset>Hapus pencarian dan filter</button></div>';return}
+    h="";var last=null;
+    list.forEach(function(r){
+      if(r.d!==last){if(last!==null)h+="</ul></section>";last=r.d;
+        h+='<section class="kt-s"><h2 class="kt-g">'+hl(r.d,t)+'<span>'+list.filter(function(x){return x.d===r.d}).length+' email</span></h2><ul class="kt-l">'}
+      h+='<li class="kt-r"><span class="kt-a" aria-hidden="true">'+esc(initials(r.n))+'</span><span class="kt-n">'+hl(r.n,t)+(r.x?'<em>Email pribadi</em>':"")+
+        '</span><a class="kt-e" href="mailto:'+esc(r.e)+'">'+hl(r.e,t)+'</a><button class="kt-c" type="button" data-e="'+esc(r.e)+'" aria-label="Salin '+esc(r.e)+'">Salin</button></li>';
+    });
+    res.innerHTML=h+"</ul></section>";
+  }
+  up();
+}
+
+/* tab Struktur Organisasi: bagan dari data di halaman.js */
+function soNames(a){return (a||[]).map(function(s){var v=s==="Vacant",pr=/\*\*$/.test(s),n=s.replace(/\s*\*\*$/,"");return '<li'+(v?' class="vac"':'')+'>'+esc(v?"Posisi kosong":n)+(pr?'<em>Plan promosi</em>':"")+'</li>'}).join("")}
+function soUnit(n,d){
+  var h='<div class="ou d'+Math.min(d,3)+'"><div class="ou-h"><b>'+esc(n.t)+'</b>'+(n.p&&n.p.length?'<ul class="ou-p">'+soNames(n.p)+'</ul>':"")+'</div>';
+  if(n.c&&n.c.length)h+='<div class="ou-c">'+n.c.map(function(c){return soUnit(c,d+1)}).join("")+'</div>';
+  return h+'</div>';
+}
+function viewStruktur(P,box){
+  var T=(P.data&&P.data.tabs)||[],cur=T[0]?T[0].id:"";
+  function draw(){
+    var t=T.filter(function(x){return x.id===cur})[0]||T[0],h="";
+    h+='<div class="so"><div class="seg" role="group" aria-label="Pilih bagan">'+T.map(function(x){return '<button class="chip" type="button" data-so="'+x.id+'" aria-pressed="'+(x.id===t.id)+'">'+esc(x.label)+'</button>'}).join("")+'</div>';
+    h+='<div class="so-hd"><div><h2>'+esc(t.judul)+'</h2><p>'+esc(t.berlaku||"")+'</p></div>'+(t.pdf?'<a class="btn" href="'+esc(t.pdf)+'" target="_blank" rel="noopener">'+ICON_EXT+'Buka PDF asli</a>':"")+'</div>';
+    h+='<div class="so-top">'+soUnit(t.top,0)+'<span class="so-stem" aria-hidden="true"></span></div>';
+    (t.groups||[]).forEach(function(g){
+      h+='<section class="so-g"><h3>'+esc(g.title)+(g.sub?'<span>'+esc(g.sub)+'</span>':"")+'</h3>';
+      if(g.chips)h+='<ul class="so-chips">'+g.chips.map(function(c){return "<li>"+esc(c)+"</li>"}).join("")+'</ul>';
+      else h+='<div class="so-grid">'+g.nodes.map(function(n){return soUnit(n,0)}).join("")+'</div>';
+      h+='</section>';
+    });
+    if(t.catatan)h+='<p class="so-note">'+esc(t.catatan)+'</p>';
+    box.innerHTML=h+'</div>';
+  }
+  box.addEventListener("click",function(e){var b=e.target.closest("[data-so]");if(b){cur=b.dataset.so;draw()}});
+  draw();
+}
+
 function viewPage(k){
   var D=PGDEF[k],P=(window.MIP_PAGES&&window.MIP_PAGES[k])||{},isi=String(P.isi||"").trim(),jd=P.judul||D.judul;
   document.title=jd+" · Mandiri Intiperkasa";
   main.innerHTML='<section class="hero">'+pageTopo(k)+'<div class="wrap"><span class="eyebrow">'+esc(P.eyebrow||D.eyebrow)+'</span><h1>'+esc(jd)+'</h1>'+
     '<p>'+esc(P.deskripsi||D.deskripsi)+'</p></div>'+benches()+'</section>'+
-    '<div class="wrap pg">'+(isi?'<div class="page">'+isi+'</div>':'<div class="empty"><b>Segera hadir</b>Halaman ini sedang disiapkan.</div>')+'</div>';
+    '<div class="wrap pg"><div id="pgbox">'+(P.data?'':(isi?'<div class="page">'+isi+'</div>':'<div class="empty"><b>Segera hadir</b>Halaman ini sedang disiapkan.</div>'))+'</div></div>';
+  if(P.data){var bx=document.getElementById("pgbox");if(k==="kontak")viewKontak(P,bx);else viewStruktur(P,bx)}
 }
 function setTab(k){
   [].forEach.call(document.querySelectorAll(".tabs a"),function(a){if(a.dataset.k===k)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
