@@ -687,6 +687,146 @@ function viewAgenda(){
   });
 }
 
+/* roster cuti: data dari Google Sheets (konfigurasi di assets/cuti.js) */
+var CU={ym:""},CU_SCH={RM:"M",RC:"C",RCT:"CT"};
+var CU_MON={jan:1,feb:2,mar:3,apr:4,mei:5,may:5,jun:6,jul:7,agu:8,ags:8,aug:8,sep:9,okt:10,oct:10,nov:11,des:12,dec:12};
+function cuIso(y,m,d){return y+"-"+p2(m)+"-"+p2(d)}
+function cuDate(s){var p=String(s||"").trim().match(/^(\d{1,2})[\s\/-]+([A-Za-z]+)[\s\/-]+(\d{2,4})$/);if(!p)return "";var m=CU_MON[p[2].slice(0,3).toLowerCase()];if(!m)return "";var y=+p[3];if(y<100)y+=2000;return cuIso(y,m,+p[1])}
+function cuLetter(s){var n=0;String(s).toUpperCase().split("").forEach(function(ch){n=n*26+ch.charCodeAt(0)-64});return n-1}
+function cuRange(r){var m=String(r).toUpperCase().match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/);return m?{c0:cuLetter(m[1]),r0:+m[2]-1,c1:cuLetter(m[3]),r1:+m[4]-1}:{c0:0,r0:0,c1:0,r1:0}}
+function cuGv(C,range){
+  var url="https://docs.google.com/spreadsheets/d/"+C.sheetId+"/gviz/tq?tqx=out:json&headers=0&"+(C.gid?"gid="+encodeURIComponent(C.gid):"sheet="+encodeURIComponent(C.sheet||""))+"&range="+encodeURIComponent(range)+"&_="+Date.now();
+  return fetch(url,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text()}).then(function(t){
+    var j=JSON.parse(t.slice(t.indexOf("{"),t.lastIndexOf("}")+1));
+    if(j.status==="error")throw new Error((j.errors&&j.errors[0]&&j.errors[0].message)||"gviz error");
+    return (j.table.rows||[]).map(function(r){return (r.c||[]).map(function(c){return gvText(c)})});
+  });
+}
+function cuLoad(C){
+  var csv=C.csv&&C.csv.url,H=(C.harian||{}).range||"A12:AC2000",S=(C.ringkasan||{}).range||"AI3:AO7",pr;
+  if(csv){
+    pr=fetch(csv+(csv.indexOf("?")<0?"?":"&")+"_="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text()}).then(function(t){
+      var R=csvParse(t),a=cuRange(H),b=cuRange(S);
+      function cut(g){return R.slice(g.r0,g.r1+1).map(function(row){return row.slice(g.c0,g.c1+1)})}
+      return [cut(a),cut(b)];
+    });
+  }else pr=Promise.all([cuGv(C,H),cuGv(C,S)]);
+  return pr.then(function(g){return cuModel(C,g[0],g[1],cuRange(H).c0)});
+}
+function cuModel(C,hr,sr,c0){
+  var ppl=C.orang||[],days=[];
+  hr.forEach(function(r){
+    var y=parseInt(String(r[1]||"").replace(/[^\d]/g,""),10),m=CU_MON[String(r[2]||"").trim().slice(0,3).toLowerCase()],d=parseInt(String(r[3]||"").replace(/[^\d]/g,""),10);
+    if(!y||!m||!d)return;
+    var p=ppl.map(function(o){var k=cuLetter(o.kolom)-c0;return [String(r[k]||"").trim().toUpperCase(),String(r[k+2]||"").trim().toUpperCase(),parseInt(r[k+3],10)||0]});
+    days.push({d:cuIso(y,m,d),a:String(r[0]||"").trim(),p:p});
+  });
+  var summ=sr.map(function(r){return {last:cuDate(r[1]),next:cuDate(r[2]),sl:cuDate(r[3]),sn:cuDate(r[4]),act:(r[5]===""||r[5]==null)?null:parseInt(r[5],10),hr:(r[6]===""||r[6]==null)?null:parseInt(r[6],10)}});
+  return {days:days,summ:summ};
+}
+function cuRender(box){
+  var S=box._cs,M=S.M,C=S.C,td=todayISO(),ppl=C.orang||[],min=C.minimalOnSite==null?null:C.minimalOnSite,idx={},i,h;
+  var KN={M:"On site",C:"Cuti",CT:"Cuti tahunan",MD:"MD",I:"I"};Object.keys(C.kode||{}).forEach(function(k){if(C.kode[k]&&C.kode[k].n)KN[k]=C.kode[k].n});
+  M.days.forEach(function(x,n){idx[x.d]=n});
+  function nm(c){return KN[c]||c}
+  function sh(s){return s?(+s.slice(8,10)+" "+MON[+s.slice(5,7)-1].slice(0,3)+" "+s.slice(0,4)):"—"}
+  function dd(a,b){return Math.round((Date.UTC(+a.slice(0,4),+a.slice(5,7)-1,+a.slice(8,10))-Date.UTC(+b.slice(0,4),+b.slice(5,7)-1,+b.slice(8,10)))/864e5)}
+  function code(day,pi){var q=(day&&day.p[pi])||["","",0],a=q[1],c=a||CU_SCH[q[0]]||"";return {c:c,plan:!a||day.d>td,n:q[2]}}
+  function off(c){return !!c&&c!=="M"}
+  function nextOff(pi){for(var n=0;n<M.days.length;n++){var x=M.days[n];if(x.d<=td)continue;if(off(code(x,pi).c)&&(n===0||!off(code(M.days[n-1],pi).c)))return x.d}return ""}
+  function nextOn(pi){for(var n=0;n<M.days.length;n++){var x=M.days[n];if(x.d>td&&code(x,pi).c==="M")return x.d}return ""}
+  function lastOff(pi){var r="";for(var n=0;n<M.days.length;n++){var x=M.days[n];if(x.d>td)break;if(off(code(x,pi).c)&&(n===0||!off(code(M.days[n-1],pi).c)))r=x.d}return r}
+  function ini(n){var p=n.replace(/[^A-Za-z ]/g," ").trim().split(/\s+/);return ((p[0]||"?").charAt(0)+(p[1]?p[1].charAt(0):"")).toUpperCase()}
+  function cls(c){return c==="M"?"on":(c==="C"||c==="CT")?"off":c==="MD"?"md":c==="I"?"i":"none"}
+  /* kartu status hari ini */
+  var ti=idx[td],st=ppl.map(function(o,pi){return ti==null?{c:"",n:0}:code(M.days[ti],pi)});
+  var withData=st.filter(function(x){return x.c}).length,onN=st.filter(function(x){return x.c==="M"}).length;
+  var cards=ppl.map(function(o,pi){
+    var s=st[pi],c=s.c,ln="",sm=M.summ[pi]||{};
+    if(c==="M"){var nx=(sm.next&&sm.next>=td)?sm.next:nextOff(pi);ln=(s.n?'<div class="rc-ln"><span>Hari ke-<b>'+s.n+'</b> on site</span></div>':"")+'<div class="rc-ln"><span>Cuti berikutnya <b>'+sh(nx)+'</b></span>'+(nx?'<em>'+dd(nx,td)+' hari lagi</em>':"")+'</div>'}
+    else if(c){var rt=nextOn(pi);ln=(s.n?'<div class="rc-ln"><span>'+esc(nm(c))+' hari ke-<b>'+s.n+'</b></span></div>':"")+'<div class="rc-ln"><span>Kembali bertugas <b>'+sh(rt)+'</b></span>'+(rt?'<em>'+dd(rt,td)+' hari lagi</em>':"")+'</div>'}
+    else ln='<div class="rc-ln">Belum ada data untuk hari ini</div>';
+    return '<li class="rc-card '+cls(c)+'"><div class="rc-av">'+esc(ini(o.nama))+'</div><div class="rc-who"><b>'+esc(o.nama)+'</b><span>'+esc(o.jabatan||"")+'</span></div><span class="rc-st"><i></i>'+(c?esc(nm(c)):"Tidak ada data")+'</span>'+ln+'</li>';
+  }).join("");
+  h='<section class="rc-s"><h2>Status hari ini<span>'+fmt(td)+'</span></h2><div class="rc-sum"><div class="rc-big"><b>'+onN+'<small>/'+withData+'</small></b><span>orang on site</span></div><div class="rc-big warn"><b>'+(withData-onN)+'</b><span>sedang off site</span></div></div><ul class="rc-cards">'+cards+'</ul></section>';
+  /* timeline bulanan */
+  var ys=M.days.map(function(x){return +x.d.slice(0,4)}).concat([+td.slice(0,4)]),Y0=Math.min.apply(null,ys),Y1=Math.max.apply(null,ys);
+  if(!CU.ym)CU.ym=td.slice(0,7);
+  var y=+CU.ym.slice(0,4),m=+CU.ym.slice(5,7),dim=new Date(y,m,0).getDate(),y0=Math.min(Y0,y),y1=Math.max(Y1,y),mo="",yo="";
+  for(i=1;i<=12;i++)mo+='<option value="'+i+'"'+(i===m?" selected":"")+'>'+MON[i-1]+'</option>';
+  for(i=y0;i<=y1;i++)yo+='<option value="'+i+'"'+(i===y?" selected":"")+'>'+i+'</option>';
+  var wd=["M","S","S","R","K","J","S"],hd='<div class="rc-n0">Nama</div>',seen={},notes=[],d;
+  for(d=1;d<=dim;d++){var dw=new Date(y,m-1,d).getDay(),iso=cuIso(y,m,d);hd+='<div class="rc-hd'+(dw===0||dw===6?" we":"")+(iso===td?" today":"")+'"><b>'+d+'</b><span>'+wd[dw]+'</span></div>'}
+  var body=ppl.map(function(o,pi){
+    var r='<div class="rc-n1"><span class="rc-av sm">'+esc(ini(o.nama))+'</span><span><b>'+esc(o.nama)+'</b><small>'+esc(o.jabatan||"")+'</small></span></div>';
+    for(d=1;d<=dim;d++){
+      var iso=cuIso(y,m,d),x=M.days[idx[iso]],c=x?code(x,pi):{c:"",plan:false},k=c.c?(KN[c.c]!=null&&/^(M|C|CT|MD|I)$/.test(c.c)?c.c.toLowerCase():"u"):"z";
+      r+='<div class="rc-c '+k+(c.c&&c.plan?" plan":"")+(iso===td?" today":"")+'" title="'+esc(o.nama)+" · "+d+" "+MON[m-1]+" · "+(c.c?esc(nm(c.c))+(c.plan?" (rencana)":""):"tidak ada data")+'" aria-label="'+esc(o.nama)+", "+d+" "+MON[m-1]+", "+(c.c?esc(nm(c.c)):"tidak ada data")+'">'+(c.c&&!c.plan?esc(c.c):"")+'</div>';
+    }
+    return r}).join("");
+  var cnt='<div class="rc-n1 sumr"><span><b>Orang on site</b>'+(min!=null?'<small>minimal aman: '+(min+1)+' orang</small>':"")+'</span></div>';
+  for(d=1;d<=dim;d++){
+    var iso=cuIso(y,m,d),x=M.days[idx[iso]],n=0,N=0;
+    if(x){ppl.forEach(function(o,pi){var c=code(x,pi).c;if(c){N++;if(c==="M")n++}});if(x.a)notes.push({d:iso,t:x.a})}
+    var k=!N?"":(min==null?"ok":n<min?"bad":n===min?"warn":"ok");
+    cnt+='<div class="rc-c cnt '+k+(iso===td?" today":"")+'" title="'+n+" dari "+N+' orang on site">'+(N?n:"·")+'</div>';
+  }
+  var used={};M.days.forEach(function(x){x.p.forEach(function(q){var c=q[1]||CU_SCH[q[0]];if(c)used[c]=1})});
+  var order=["M","C","CT","MD","I"].filter(function(c){return used[c]}).concat(Object.keys(used).filter(function(c){return !/^(M|C|CT|MD|I)$/.test(c)}));
+  var lg=order.map(function(c){return '<li><i class="'+(/^(M|C|CT|MD|I)$/.test(c)?c.toLowerCase():"u")+'"></i>'+esc(nm(c))+'</li>'}).join("")+'<li><i class="plan m"></i>Rencana (belum terjadi)</li>';
+  h+='<section class="rc-s"><h2>Jadwal harian<span>On site dan cuti per orang</span></h2><div class="cal rc-cal"><div class="cal-top"><div class="cal-title"><select id="cum" aria-label="Bulan">'+mo+'</select><select id="cuy" aria-label="Tahun">'+yo+'</select></div>'+
+    '<div class="cal-nav" role="group" aria-label="Navigasi bulan"><button class="cb" type="button" data-cn="-12" aria-label="Tahun sebelumnya">«</button><button class="cb" type="button" data-cn="-1" aria-label="Bulan sebelumnya">‹</button><button class="cb txt" type="button" data-cn="today">Hari ini</button><button class="cb" type="button" data-cn="1" aria-label="Bulan berikutnya">›</button><button class="cb" type="button" data-cn="12" aria-label="Tahun berikutnya">»</button></div></div>'+
+    '<div class="rc-scroll"><div class="rc-grid" style="--dim:'+dim+'">'+hd+body+cnt+'</div></div><ul class="rc-lg" aria-label="Keterangan warna">'+lg+'</ul></div>'+
+    (notes.length?'<ul class="rc-notes" aria-label="Catatan bulan ini">'+notes.map(function(o){return '<li><b>'+(+o.d.slice(8,10))+" "+MON[m-1].slice(0,3)+'</b>'+esc(o.t)+'</li>'}).join("")+'</ul>':"")+'</section>';
+  /* tabel ringkasan */
+  var rows=ppl.map(function(o,pi){
+    var sm=M.summ[pi]||{},last=sm.last||lastOff(pi),nx=(sm.next&&sm.next>=td)?sm.next:nextOff(pi),dn=nx?dd(nx,td):null;
+    var has=sm.act!=null&&sm.hr,pct=has?Math.max(0,Math.min(100,sm.act/sm.hr*100)):0;
+    return '<div class="rc-r"><div class="rc-td nm" data-l="Nama"><span class="rc-av sm">'+esc(ini(o.nama))+'</span><span><b>'+esc(o.nama)+'</b><small>'+esc(o.jabatan||"")+'</small></span></div>'+
+      '<div class="rc-td" data-l="Cuti terakhir">'+sh(last)+'</div>'+
+      '<div class="rc-td" data-l="Cuti berikutnya"><b>'+sh(nx)+'</b>'+(dn!=null?'<em class="'+(dn<=14?"soon":"")+'">'+dn+' hari lagi</em>':"")+'</div>'+
+      '<div class="rc-td" data-l="Jadwal HR">'+(sm.sl||sm.sn?sh(sm.sl)+' <i>→</i> '+sh(sm.sn):"—")+'</div>'+
+      '<div class="rc-td" data-l="Hari on site">'+(has?'<div class="rc-bar"><i style="width:'+pct+'%"></i></div><span>'+(sm.act<0?"−"+Math.abs(sm.act):sm.act)+' / '+sm.hr+' hari</span>':"—")+'</div></div>';
+  }).join("");
+  h+='<section class="rc-s"><h2>Ringkasan jadwal cuti<span>Terakhir, berikutnya, dan jadwal HR</span></h2><div class="rc-tb"><div class="rc-r head"><div>Nama</div><div>Cuti terakhir</div><div>Cuti berikutnya</div><div>Jadwal HR (terakhir → berikutnya)</div><div>Hari on site (aktual / HR)</div></div>'+rows+'</div></section>';
+  box.innerHTML=(S.note?'<p class="ag-note">'+esc(S.note)+'</p>':"")+h;
+  var tc=box.querySelector(".rc-hd.today"),sc=box.querySelector(".rc-scroll");
+  if(tc&&sc)sc.scrollLeft=Math.max(0,tc.offsetLeft-sc.clientWidth/2);
+}
+function viewCuti(){
+  document.title="Roster Cuti · Mandiri Intiperkasa";
+  var C=window.MIP_CUTI||{};
+  main.innerHTML='<section class="hero">'+pageTopo("cuti")+'<div class="wrap"><span class="eyebrow">Jadwal tim</span><h1>Roster Cuti Mine Plan</h1>'+
+    '<p>Status on site dan cuti tim, jadwal harian, serta cuti berikutnya. Data diambil langsung dari spreadsheet, jadi selalu mengikuti pembaruan terbaru.</p></div>'+benches()+'</section><div class="wrap rcp"><div id="cubox"></div></div>';
+  var box=document.getElementById("cubox");
+  box.innerHTML='<div class="empty"><b>Memuat roster…</b>Mengambil data terbaru dari spreadsheet.</div>';
+  function cache(){var c=null;try{c=JSON.parse(localStorage.getItem("mip_cuti_v1")||"null")}catch(e){}return c}
+  function shift(n){var y=+CU.ym.slice(0,4),m=+CU.ym.slice(5,7)-1+n;y+=Math.floor(m/12);m=((m%12)+12)%12;CU.ym=y+"-"+p2(m+1)}
+  box.addEventListener("click",function(e){
+    var b=e.target.closest("[data-cn]");if(!b||!box._cs)return;
+    if(b.dataset.cn==="today")CU.ym=todayISO().slice(0,7);else shift(+b.dataset.cn);
+    cuRender(box);
+  });
+  box.addEventListener("change",function(e){
+    if(box._cs&&(e.target.id==="cum"||e.target.id==="cuy")){CU.ym=document.getElementById("cuy").value+"-"+p2(+document.getElementById("cum").value);cuRender(box)}
+  });
+  cuLoad(C).then(function(M){
+    try{localStorage.setItem("mip_cuti_v1",JSON.stringify({t:Date.now(),M:M}))}catch(e){}
+    return {M:M,note:""};
+  },function(err){
+    var c=cache();
+    if(c&&c.M)return {M:c.M,note:"Data terbaru tidak dapat diambil. Menampilkan salinan tersimpan pada "+fmt(new Date(c.t).toISOString().slice(0,10))+"."};
+    throw err;
+  }).then(function(r){
+    if(!document.body.contains(box))return;
+    box._cs={M:r.M,C:C,note:r.note};cuRender(box);
+  }).catch(function(err){
+    if(!document.body.contains(box))return;
+    box.innerHTML='<div class="empty"><b>Roster belum dapat dimuat</b>Pastikan spreadsheet dibagikan “siapa saja yang memiliki link dapat melihat” (atau tab sudah dipublikasikan ke web), lalu coba lagi.<br><button class="btn" type="button" id="curetry">Coba lagi</button></div>';
+    document.getElementById("curetry").addEventListener("click",viewCuti);
+  });
+}
+
 /* router */
 function route(){
   if(!location.hash||location.hash==="#"||location.hash==="#/")history.replaceState(null,"","#/beranda");
@@ -696,6 +836,7 @@ function route(){
   else if(/^#\/tautan\/?$/.test(hs)){viewLinks();tab="tautan"}
   else if(pk){viewPage(pk);tab=pk}
   else if(/^#\/agenda\/?$/.test(hs)){viewAgenda();tab="agenda"}
+  else if(/^#\/cuti\/?$/.test(hs)){viewCuti();tab="cuti"}
   else if(/^#\/dokumen\/?$/.test(hs)){viewList();tab="dok"}
   else{viewHome();tab="beranda"}
   setTab(tab);
