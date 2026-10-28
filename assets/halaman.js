@@ -1,6 +1,11 @@
 /* Isi halaman tab "Struktur Organisasi MIP" dan "Daftar Email MIP".
    Kedua halaman dirender otomatis dari "data" di bawah (lihat app.js).
-   - kontak.data  : { "DIVISI": [ ["Nama","email"], ... ], ... }
+   - kontak.data       : { "DIVISI": [ ["Nama","email","Jabatan"], ... ], ... }
+                         Jabatan boleh dikosongkan ("") bila tidak ada.
+   - kontak.klasifikasi: pengelompokan divisi (Operasional, Support, Head Office).
+                         Divisi yang tidak tercantum otomatis masuk "Tanpa klasifikasi".
+   - kontak.jabatan    : daftar pilihan filter jabatan.
+   - kontak.namaDivisi : nama tampilan divisi (bila tidak ada, dipakai nama aslinya).
    - struktur.data: daftar tab bagan. Tiap unit: {t:"Judul", p:["Nama",...], c:[unit anak]}
        "Vacant"      -> tampil sebagai "Posisi kosong"
        "Nama **"     -> tampil dengan label "Plan promosi"
@@ -80,38 +85,45 @@ window.MIP_PAGES={
   },
   kontak:{
     judul:"Daftar Email MIP",
-    deskripsi:"Cari dan salin alamat email PT Mandiri Intiperkasa, dikelompokkan per divisi.",
+    deskripsi:"Cari dan salin alamat email PT Mandiri Intiperkasa. Pilih beberapa divisi, jabatan, dan jenis email sekaligus.",
+    klasifikasi:{
+      "Operasional":["ENGINEERING","MINE PLAN","MINE DEV","MINE SERV","SURVEY","PRODUKSI","QUALITY","CPP","GEOTEK","GEOLOGI"],
+      "Support":["COMDEV","HSE","SAFETY","ENVIRO","KLINIK","ITE","HRD","GA SIPIL","GA","WAREHOUSE"],
+      "Head Office":["TARAKAN","PROCUREMENT","SAP"]
+    },
+    jabatan:["Foreman","Supervisor","Departemen Head","Managerial","KTT","Admin"],
+    namaDivisi:{"ENGINEERING": "Engineering", "MINE PLAN": "Mine Plan", "MINE DEV": "Mine Development", "MINE SERV": "Mine Service", "SURVEY": "Survey", "PRODUKSI": "Produksi", "QUALITY": "Quality", "CPP": "CPP", "GEOTEK": "Geotek", "GEOLOGI": "Geologi", "COMDEV": "Community Development", "HSE": "HSE", "SAFETY": "Safety", "ENVIRO": "Enviro", "KLINIK": "Klinik", "ITE": "ITE", "HRD": "HRD", "GA SIPIL": "GA Sipil", "GA": "GA", "WAREHOUSE": "Warehouse", "TARAKAN": "Tarakan", "PROCUREMENT": "Procurement", "SAP": "SAP", "DPM": "DPM", "EX KTT / HO": "Ex KTT / HO", "FINANCE": "Finance", "HEAD OFFICE": "Head Office", "KTT": "KTT", "SITE": "Site", "WASHING PLANT": "Washing Plant"},
     data:{
-      "COMDEV":[["Aris Setiawan","aris.setiawan@mandirigroup.net"],["Comdev MIP","comdev-mip@mandirigroup.net"]],
-      "CPP":[["Andarias Irianto","andarias.irianto@mandirigroup.net"],["MIP CPP Andhi Triyono","andhi.triyono@mandirigroup.net"],["MIP CPP Darjat Gotama","darjat.gotama@mandirigroup.net"],["Heldy Try Anjasmara","heldy.tryanjasmara@mandirigroup.net"],["Iwan Harijadi","iwan.harijadi@mandirigroup.net"],["Lukas Ampang Allo","lukas.ampangallo@mandirigroup.net"],["Muhammad Jafar","muhammad.jafar@mandirigroup.net"],["Okto Albert Warouw","okto.albertwarouw@mandirigroup.net"],["Roni","roni@mandirigroup.net"]],
-      "DPM":[["Rochmad Mujiono","rochmad.mujiono@mandiricoal.co.id"]],
-      "ENGINEERING":[["Engineering MIP","all.eng@mandirigroup.net"],["Ardi Nashri","ardi.nashri@mandirigroup.net"]],
-      "ENVIRO":[["Environment MIP","enviro-mip@mandirigroup.net"],["Eva Dwirizkiyah","eva.dwirizkiyah@mandirigroup.net"],["Gilang Prima Kusuma","gilang.prima@mandirigroup.net"],["Sakaria","sakaria@mandirigroup.net"]],
-      "EX KTT / HO":[["Robbyboro KTT","robbyboro@mandirigroup.net"]],
-      "FINANCE":[["Dewi Finance","dewi@mandirigroup.net"]],
-      "GA":[["Admin GA","ga-admin@mandirigroup.net"],["Hairil Syahputra","hairil.syahputra@mandirigroup.net"],["Marthen Petrus","marthen.petrus@mandirigroup.net"],["Wilhelmus Y. Nikky","wilhelmus@mandirigroup.net"]],
-      "GA SIPIL":[["Admin Teknis GA","adminteknis-ga@mandirigroup.net"],["Christian Samara","christian.samara@mandirigroup.net"]],
-      "GEOLOGI":[["Freddy Leonardo Sinurat","freddy.leonardo@mandirigroup.net"],["MIP GEO Pandu Pangestu","pandu.pangestu@mandirigroup.net"],["Satwika Abhimantra","geologi-mip@mandirigroup.net"]],
-      "GEOTEK":[["Efraim Alexander Sipahelut","alex.geost@mandirigroup.net"],["Bagoes Rachmad Swastiko","bagoes.swastiko@mandirigroup.net"],["Geotek MIP","geotek-mip@mandirigroup.net"],["Rinaldi Rizwi Hanifar","rinaldi.rizwi@mandirigroup.net"]],
-      "HEAD OFFICE":[["Andri Himawan S","andri-himawan@mandirigroup.net"],["Asril Beta","asril.beta@mandiricoal.co.id"],["Eddy Marlon","eddy.marlon@mandirigroup.net"],["Gondan Silapurotul Yoka","gondan.survey@mandirigroup.net"],["Horas Nainggolan","horas.nainggolan@mandirigroup.net"],["Melissa Rosalin","lissa@mandirigroup.net"],["Margaretha","margaretha@mandirigroup.net"],["Mila Sri Meiliyawati","mila@mandirigroup.net"],["Retno Wijayanti","retno@mandirigroup.net"],["Yenny Koean","yenny@mandirigroup.net"]],
-      "HRD":[["HRD Site","hrd-site@mandirigroup.net"],["Johanes Suwandi","johanes.suwandi@mandirigroup.net"],["Mohamad Mundari","mohamad.mundari@mandirigroup.net"],["Abdul Muid","muid@mandirigroup.net"],["Siti Damania Putri","putri@mandirigroup.net"]],
-      "HSE":[["Hasim Dwi Prajitno","hasim.dwi@mandirigroup.net"]],
-      "ITE":[["Andika Debi Putra","andika.putra@mandirigroup.net"],["Annis Syafiqa","annis.syafiqa@mandirigroup.net"],["Mahful Fauzi","fauzi@mandirigroup.net"],["Herdadi Purwalaksana","herdadi@mandirigroup.net"],["Hiskia P Pulungan","hiskia.pulungan@mandirigroup.net"],["Ilham Nuril Huda","ilham.nuril@mandirigroup.net"],["Melina IT","melina@mandirigroup.net"],["Rina Sihotang","rina.sihotang@mandirigroup.net"],["Saefudin","saefudin@mandirigroup.net"],["Sasmito Handoko","sasmito.handoko@mandirigroup.net"],["Wayan","wayan@mandirigroup.net"]],
-      "KLINIK":[["Klinik MIP","klinik_mip@mandirigroup.net"],["Qotrunnada Alwi Zubaidah","qotrunnada@mandirigroup.net"]],
-      "KTT":[["Krishna Blassmara","krishna@mandiricoal.co.id"],["Krishna Blassmara","krishna@mandirigroup.net"],["KTT MIP","ktt-mip@mandirigroup.net"]],
-      "MINE DEV":[["Finaldy Hari Mulia","finaldy.hari@mandirigroup.com"],["Finaldy Hari Mulia","finaldy.hari@mandirigroup.net"],["Mine Dev & Mine Service","mindev-minser@mandirigroup.net"],["MIP MDV M. Rizqi Rafi","muhammad.rizqi@intra.mandiricoal.co.id"],["MIP MDV Rizqy Rafi","rizqyrafi@gmail.com"],["Wildan Ramadhan","wildan.ramadhan@mandirigroup.net"]],
-      "MINE PLAN":[["MIP MPE Joniardi","joniardi@mandirigroup.net"],["Khairani Ritonga","khairani.mineplan@mandirigroup.com"],["MIP MPE Khairani Ritonga","khairani.mineplan@mandirigroup.net"],["Mine Plan MIP","mineplan.mip@mandirigroup.net"],["Muhammad Wardiman Manan","muhammad.wardiman@mandirigroup.com"],["MIP MPE Muh Wardiman Manan","muhammad.wardiman@mandirigroup.net"],["Tri Nugroho","tri.nugroho.three@gmail.com"],["Tri Nugroho","tri.nugroho@mandirigroup.net"]],
-      "MINE SERV":[["Hendry Christian","hendry.christian@mandirigroup.net"],["Kenny Tanujaya","kenny.tanujaya@mandirigroup.net"],["Luther Tuntunan","ltrtuntunan@yahoo.com"],["Luther Tuntunan","luther.tuntunan@mandirigroup.net"]],
-      "PROCUREMENT":[["Ari","ari@mandirigroup.net"],["Eskarina Leonardi","eskarina@mandirigroup.net"],["Wiedy","wiedy@mandirigroup.net"]],
-      "PRODUKSI":[["Operational MIP","all.opr@mandirigroup.net"],["Arif Nafi’ah","arif.nafiah@mandirigroup.net"],["July Rezky Purba","july.rezky@mandirigroup.net"],["Michael Tandiabang","michael@mandirigroup.com"],["Michael Tandiabang","michael@mandirigroup.net"],["Peridotit Tory","peridotit.tory@mandirigroup.net"],["Produksi MIP Site","produksi-mip@mandirigroup.net"],["Raditya Mahardhika","raditya.mahardhika@mandirigroup.net"],["Roby Prayoga","roby.prayoga@mandirigroup.net"],["Tedy Mere","tedy.mere@mandirigroup.net"],["Toni Franky","toni.franky@mandirigroup.net"],["Toni Franky","tony.franky@mandirigroup.net"],["MIP PRD Dian Wahyudi","wahyudidian488@gmail.com"]],
-      "QUALITY":[["MIP QC Aditia Akbar Prawiranegara","aditia.prawiranegara@mandirigroup.net"],["Fachriyadin Unjung Tari","fachriyadin.ut@mandiricoal.co.id"],["Fachriyadin Unjung Tari","fachriyadin.ut@mandirigroup.net"],["MIP QC Ilham Ramdan","ilham.ramdan@mandirigroup.net"],["Quality MIP","quality-mip@mandirigroup.net"]],
-      "SAFETY":[["Abdul Rohim","abdul.rohim@mandirigroup.net"],["Aditya","aditya@mandirigroup.net"],["Agustini Pardosi","agustini.pardosi@mandirigroup.net"],["Didik Setyawan","didik.setyawan@mandirigroup.net"],["Tim ERT","ert-mip@mandirigroup.net"],["Fajar Setiawan","fajar.setiawan@mandirigroup.net"],["Jepri Kristiawan","jepri.kristiawan@mandirigroup.net"],["Trainer Operator MIP","miptrainer.operator@mandirigroup.net"],["RaZlan","razlan@mandirigroup.net"],["Safety MIP","safety-mip@mandirigroup.net"],["Safety Trainer","safety-trainer@mandirigroup.net"],["Syafrudin Rahmat","syafrudin.rahmat@mandirigroup.net"]],
-      "SAP":[["Askar Panji SAP","askar_panji@yahoo.com"],["Hananto","hananto@mandirigroup.net"],["Hardi Tonji","hardi_tonji@yahoo.co.id"],["Henrik","henrik_love89@yahoo.co.id"],["Ivan Darwin","ivan.darwin.strauss@gmail.com"],["Restu","restu@mandirigroup.net"],["Wiwin Sry Adinda Banjarnahor","wiwin.banjarnahor@gmail.com"]],
-      "SITE":[["MIP Site","mip-site@mandirigroup.net"]],
-      "SURVEY":[["Hasanudin","hasanudin.survey@mandirigroup.net"],["Survey MIP","survey-mip@mandirigroup.com"],["Survey MIP","survey-mip@mandirigroup.net"]],
-      "TARAKAN":[["Ersha Amanah","ersha.amanah@mandirigroup.net"],["Juwita","juwita@mandirigroup.net"]],
-      "WAREHOUSE":[["Budiman","budiman.whsmip@mandirigroup.net"],["Warehouse MIP","warehouse-mip@mandirigroup.net"]],
-      "WASHING PLANT":[["Dimas Ragil Saputra","dimas.saputra@mandirigroup.net"],["Rusidi","rusidi@mandirigroup.net"],["Washing Plant","washing.plant@mandirigroup.net"]]
+      "COMDEV":[["Aris Setiawan","aris.setiawan@mandirigroup.net","Supervisor"],["Comdev MIP","comdev-mip@mandirigroup.net",""]],
+      "CPP":[["Andarias Irianto","andarias.irianto@mandirigroup.net",""],["MIP CPP Andhi Triyono","andhi.triyono@mandirigroup.net","Supervisor"],["MIP CPP Darjat Gotama","darjat.gotama@mandirigroup.net","Supervisor"],["Heldy Try Anjasmara","heldy.tryanjasmara@mandirigroup.net",""],["Iwan Harijadi","iwan.harijadi@mandirigroup.net","Departemen Head"],["Lukas Ampang Allo","lukas.ampangallo@mandirigroup.net",""],["Muhammad Jafar","muhammad.jafar@mandirigroup.net","Supervisor"],["Okto Albert Warouw","okto.albertwarouw@mandirigroup.net",""],["Roni","roni@mandirigroup.net",""]],
+      "DPM":[["Rochmad Mujiono","rochmad.mujiono@mandiricoal.co.id","Managerial"]],
+      "ENGINEERING":[["Engineering MIP","all.eng@mandirigroup.net",""],["Ardi Nashri","ardi.nashri@mandirigroup.net","Departemen Head"]],
+      "ENVIRO":[["Environment MIP","enviro-mip@mandirigroup.net",""],["Eva Dwirizkiyah","eva.dwirizkiyah@mandirigroup.net",""],["Gilang Prima Kusuma","gilang.prima@mandirigroup.net","Supervisor"],["Sakaria","sakaria@mandirigroup.net",""]],
+      "EX KTT / HO":[["Robbyboro KTT","robbyboro@mandirigroup.net",""]],
+      "FINANCE":[["Dewi Finance","dewi@mandirigroup.net",""]],
+      "GA":[["Admin GA","ga-admin@mandirigroup.net","Admin"],["Hairil Syahputra","hairil.syahputra@mandirigroup.net","Supervisor"],["Marthen Petrus","marthen.petrus@mandirigroup.net","Departemen Head"],["Wilhelmus Y. Nikky","wilhelmus@mandirigroup.net","Supervisor"]],
+      "GA SIPIL":[["Admin Teknis GA","adminteknis-ga@mandirigroup.net","Admin"],["Christian Samara","christian.samara@mandirigroup.net","Supervisor"]],
+      "GEOLOGI":[["Freddy Leonardo Sinurat","freddy.leonardo@mandirigroup.net","Departemen Head"],["MIP GEO Pandu Pangestu","pandu.pangestu@mandirigroup.net",""],["Satwika Abhimantra","geologi-mip@mandirigroup.net","Supervisor"]],
+      "GEOTEK":[["Efraim Alexander Sipahelut","alex.geost@mandirigroup.net","Supervisor"],["Bagoes Rachmad Swastiko","bagoes.swastiko@mandirigroup.net",""],["Geotek MIP","geotek-mip@mandirigroup.net",""],["Rinaldi Rizwi Hanifar","rinaldi.rizwi@mandirigroup.net",""]],
+      "HEAD OFFICE":[["Andri Himawan S","andri-himawan@mandirigroup.net",""],["Asril Beta","asril.beta@mandiricoal.co.id",""],["Eddy Marlon","eddy.marlon@mandirigroup.net",""],["Gondan Silapurotul Yoka","gondan.survey@mandirigroup.net",""],["Horas Nainggolan","horas.nainggolan@mandirigroup.net",""],["Melissa Rosalin","lissa@mandirigroup.net",""],["Margaretha","margaretha@mandirigroup.net",""],["Mila Sri Meiliyawati","mila@mandirigroup.net",""],["Retno Wijayanti","retno@mandirigroup.net",""],["Yenny Koean","yenny@mandirigroup.net",""]],
+      "HRD":[["HRD Site","hrd-site@mandirigroup.net",""],["Johanes Suwandi","johanes.suwandi@mandirigroup.net","Supervisor"],["Mohamad Mundari","mohamad.mundari@mandirigroup.net",""],["Abdul Muid","muid@mandirigroup.net",""],["Siti Damania Putri","putri@mandirigroup.net",""]],
+      "HSE":[["Hasim Dwi Prajitno","hasim.dwi@mandirigroup.net","Departemen Head"]],
+      "ITE":[["Andika Debi Putra","andika.putra@mandirigroup.net",""],["Annis Syafiqa","annis.syafiqa@mandirigroup.net",""],["Mahful Fauzi","fauzi@mandirigroup.net",""],["Herdadi Purwalaksana","herdadi@mandirigroup.net","Supervisor"],["Hiskia P Pulungan","hiskia.pulungan@mandirigroup.net",""],["Ilham Nuril Huda","ilham.nuril@mandirigroup.net",""],["Melina IT","melina@mandirigroup.net",""],["Rina Sihotang","rina.sihotang@mandirigroup.net",""],["Saefudin","saefudin@mandirigroup.net",""],["Sasmito Handoko","sasmito.handoko@mandirigroup.net",""],["Wayan","wayan@mandirigroup.net",""]],
+      "KLINIK":[["Klinik MIP","klinik_mip@mandirigroup.net",""],["Qotrunnada Alwi Zubaidah","qotrunnada@mandirigroup.net",""]],
+      "KTT":[["Krishna Blassmara","krishna@mandiricoal.co.id","KTT"],["Krishna Blassmara","krishna@mandirigroup.net","KTT"],["KTT MIP","ktt-mip@mandirigroup.net","KTT"]],
+      "MINE DEV":[["Finaldy Hari Mulia","finaldy.hari@mandirigroup.com","Supervisor"],["Finaldy Hari Mulia","finaldy.hari@mandirigroup.net","Supervisor"],["Mine Dev & Mine Service","mindev-minser@mandirigroup.net",""],["MIP MDV M. Rizqi Rafi","muhammad.rizqi@intra.mandiricoal.co.id",""],["MIP MDV Rizqy Rafi","rizqyrafi@gmail.com",""],["Wildan Ramadhan","wildan.ramadhan@mandirigroup.net",""]],
+      "MINE PLAN":[["MIP MPE Joniardi","joniardi@mandirigroup.net",""],["Khairani Ritonga","khairani.mineplan@mandirigroup.com","Supervisor"],["MIP MPE Khairani Ritonga","khairani.mineplan@mandirigroup.net","Supervisor"],["Mine Plan MIP","mineplan.mip@mandirigroup.net",""],["Muhammad Wardiman Manan","muhammad.wardiman@mandirigroup.com",""],["MIP MPE Muh Wardiman Manan","muhammad.wardiman@mandirigroup.net",""],["Tri Nugroho","tri.nugroho.three@gmail.com",""],["Tri Nugroho","tri.nugroho@mandirigroup.net",""]],
+      "MINE SERV":[["Hendry Christian","hendry.christian@mandirigroup.net",""],["Kenny Tanujaya","kenny.tanujaya@mandirigroup.net",""],["Luther Tuntunan","ltrtuntunan@yahoo.com","Supervisor"],["Luther Tuntunan","luther.tuntunan@mandirigroup.net","Supervisor"]],
+      "PROCUREMENT":[["Ari","ari@mandirigroup.net",""],["Eskarina Leonardi","eskarina@mandirigroup.net",""],["Wiedy","wiedy@mandirigroup.net",""]],
+      "PRODUKSI":[["Operational MIP","all.opr@mandirigroup.net",""],["Arif Nafi’ah","arif.nafiah@mandirigroup.net",""],["July Rezky Purba","july.rezky@mandirigroup.net",""],["Michael Tandiabang","michael@mandirigroup.com","Supervisor"],["Michael Tandiabang","michael@mandirigroup.net","Supervisor"],["Peridotit Tory","peridotit.tory@mandirigroup.net",""],["Produksi MIP Site","produksi-mip@mandirigroup.net",""],["Raditya Mahardhika","raditya.mahardhika@mandirigroup.net",""],["Roby Prayoga","roby.prayoga@mandirigroup.net",""],["Tedy Mere","tedy.mere@mandirigroup.net",""],["Toni Franky","toni.franky@mandirigroup.net","Supervisor"],["Toni Franky","tony.franky@mandirigroup.net","Supervisor"],["MIP PRD Dian Wahyudi","wahyudidian488@gmail.com",""]],
+      "QUALITY":[["MIP QC Aditia Akbar Prawiranegara","aditia.prawiranegara@mandirigroup.net",""],["Fachriyadin Unjung Tari","fachriyadin.ut@mandiricoal.co.id","Supervisor"],["Fachriyadin Unjung Tari","fachriyadin.ut@mandirigroup.net","Supervisor"],["MIP QC Ilham Ramdan","ilham.ramdan@mandirigroup.net",""],["Quality MIP","quality-mip@mandirigroup.net",""]],
+      "SAFETY":[["Abdul Rohim","abdul.rohim@mandirigroup.net",""],["Aditya","aditya@mandirigroup.net",""],["Agustini Pardosi","agustini.pardosi@mandirigroup.net",""],["Didik Setyawan","didik.setyawan@mandirigroup.net","Supervisor"],["Tim ERT","ert-mip@mandirigroup.net",""],["Fajar Setiawan","fajar.setiawan@mandirigroup.net",""],["Jepri Kristiawan","jepri.kristiawan@mandirigroup.net",""],["Trainer Operator MIP","miptrainer.operator@mandirigroup.net",""],["RaZlan","razlan@mandirigroup.net",""],["Safety MIP","safety-mip@mandirigroup.net",""],["Safety Trainer","safety-trainer@mandirigroup.net",""],["Syafrudin Rahmat","syafrudin.rahmat@mandirigroup.net",""]],
+      "SAP":[["Askar Panji SAP","askar_panji@yahoo.com",""],["Hananto","hananto@mandirigroup.net",""],["Hardi Tonji","hardi_tonji@yahoo.co.id",""],["Henrik","henrik_love89@yahoo.co.id",""],["Ivan Darwin","ivan.darwin.strauss@gmail.com",""],["Restu","restu@mandirigroup.net",""],["Wiwin Sry Adinda Banjarnahor","wiwin.banjarnahor@gmail.com",""]],
+      "SITE":[["MIP Site","mip-site@mandirigroup.net",""]],
+      "SURVEY":[["Hasanudin","hasanudin.survey@mandirigroup.net","Supervisor"],["Survey MIP","survey-mip@mandirigroup.com",""],["Survey MIP","survey-mip@mandirigroup.net",""]],
+      "TARAKAN":[["Ersha Amanah","ersha.amanah@mandirigroup.net",""],["Juwita","juwita@mandirigroup.net",""]],
+      "WAREHOUSE":[["Budiman","budiman.whsmip@mandirigroup.net","Supervisor"],["Warehouse MIP","warehouse-mip@mandirigroup.net",""]],
+      "WASHING PLANT":[["Dimas Ragil Saputra","dimas.saputra@mandirigroup.net",""],["Rusidi","rusidi@mandirigroup.net","Supervisor"],["Washing Plant","washing.plant@mandirigroup.net",""]]
     }
   }
 };
