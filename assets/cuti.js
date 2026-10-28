@@ -28,6 +28,12 @@ window.MIP_CUTI={
   ],
   /* kolom "jumlah orang on site" di timeline: merah bila di bawah angka ini, kuning bila sama, hijau bila di atas */
   minimalOnSite:3,
-  /* arti kode status (kolom Actual). Ubah "n" bila arti MD dan I sudah pasti. */
-  kode:{M:{n:"On site"},C:{n:"Cuti"},CT:{n:"Cuti tahunan"},MD:{n:"MD"},I:{n:"I"}}
+  /* arti kode status (kolom Actual). "n" = nama tampil, "d" = keterangan (tampil di bawah legenda timeline). */
+  kode:{
+    M:{n:"On site"},
+    C:{n:"Cuti"},
+    CT:{n:"Cuti tahunan"},
+    MD:{n:"Dinas luar site",d:"Jadwal dinas ke luar site, tetap terhitung hari kerja (bukan cuti)."},
+    I:{n:"Izin",d:"Izin, bisa karena berbagai alasan."}
+  }
 };

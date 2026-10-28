@@ -703,3 +703,9 @@ body.lb-open{overflow:hidden}
 }
 @media (max-width:560px){.rc-grid{grid-template-columns:140px repeat(var(--dim,31),minmax(30px,1fr));min-width:calc(140px + var(--dim,31) * 30px)}.rc-n1 small{display:none}}
 @media print{.rc-lg,.cal-nav{display:none!important}}
+
+/* keterangan kode MD dan I di Roster Cuti */
+.rc-big.md{border-left-color:#8A63D2}.rc-big.md b{color:#5B3AA8}
+.rc-big.i{border-left-color:#7C879C}.rc-big.i b{color:#3E4A63}
+.rc-ket{display:flex;flex-direction:column;gap:3px;margin:0;padding:0 18px 14px;background:#FAFBFD;font-size:13.5px;color:var(--ink-2)}
+.rc-ket b{color:var(--ink)}

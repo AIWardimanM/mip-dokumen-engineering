@@ -782,7 +782,8 @@ function cuModel(C,hr,sr,c0){
 }
 function cuRender(box){
   var S=box._cs,M=S.M,C=S.C,td=todayISO(),ppl=C.orang||[],min=C.minimalOnSite==null?null:C.minimalOnSite,idx={},i,h;
-  var KN={M:"On site",C:"Cuti",CT:"Cuti tahunan",MD:"MD",I:"I"};Object.keys(C.kode||{}).forEach(function(k){if(C.kode[k]&&C.kode[k].n)KN[k]=C.kode[k].n});
+  var KN={M:"On site",C:"Cuti",CT:"Cuti tahunan",MD:"Dinas luar site",I:"Izin"},KDS={MD:"Jadwal dinas ke luar site, tetap terhitung hari kerja (bukan cuti).",I:"Izin, bisa karena berbagai alasan."};
+  Object.keys(C.kode||{}).forEach(function(k){var o=C.kode[k];if(!o)return;if(o.n)KN[k]=o.n;if(o.d)KDS[k]=o.d});
   M.days.forEach(function(x,n){idx[x.d]=n});
   function nm(c){return KN[c]||c}
   function sh(s){return s?(+s.slice(8,10)+" "+MON[+s.slice(5,7)-1].slice(0,3)+" "+s.slice(0,4)):"—"}
@@ -797,6 +798,7 @@ function cuRender(box){
   /* kartu status hari ini */
   var ti=idx[td],st=ppl.map(function(o,pi){return ti==null?{c:"",n:0}:code(M.days[ti],pi)});
   var withData=st.filter(function(x){return x.c}).length,onN=st.filter(function(x){return x.c==="M"}).length;
+  var cN=st.filter(function(x){return x.c==="C"||x.c==="CT"}).length,mdN=st.filter(function(x){return x.c==="MD"}).length,iN=st.filter(function(x){return x.c==="I"}).length,oN=withData-onN-cN-mdN-iN;
   var cards=ppl.map(function(o,pi){
     var s=st[pi],c=s.c,ln="",sm=M.summ[pi]||{};
     if(c==="M"){var nx=(sm.next&&sm.next>=td)?sm.next:nextOff(pi);ln=(s.n?'<div class="rc-ln"><span>Hari ke-<b>'+s.n+'</b> on site</span></div>':"")+'<div class="rc-ln"><span>Cuti berikutnya <b>'+sh(nx)+'</b></span>'+(nx?'<em>'+dd(nx,td)+' hari lagi</em>':"")+'</div>'}
@@ -804,7 +806,7 @@ function cuRender(box){
     else ln='<div class="rc-ln">Belum ada data untuk hari ini</div>';
     return '<li class="rc-card '+cls(c)+'"><div class="rc-av">'+esc(ini(o.nama))+'</div><div class="rc-who"><b>'+esc(o.nama)+'</b><span>'+esc(o.jabatan||"")+'</span></div><span class="rc-st"><i></i>'+(c?esc(nm(c)):"Tidak ada data")+'</span>'+ln+'</li>';
   }).join("");
-  h='<section class="rc-s"><h2>Status hari ini<span>'+fmt(td)+'</span></h2><div class="rc-sum"><div class="rc-big"><b>'+onN+'<small>/'+withData+'</small></b><span>orang on site</span></div><div class="rc-big warn"><b>'+(withData-onN)+'</b><span>sedang off site</span></div></div><ul class="rc-cards">'+cards+'</ul></section>';
+  h='<section class="rc-s"><h2>Status hari ini<span>'+fmt(td)+'</span></h2><div class="rc-sum"><div class="rc-big"><b>'+onN+'<small>/'+withData+'</small></b><span>orang on site</span></div><div class="rc-big warn"><b>'+cN+'</b><span>sedang cuti</span></div>'+(mdN?'<div class="rc-big md"><b>'+mdN+'</b><span>'+esc(nm("MD").toLowerCase())+'</span></div>':"")+(iN?'<div class="rc-big i"><b>'+iN+'</b><span>'+esc(nm("I").toLowerCase())+'</span></div>':"")+(oN>0?'<div class="rc-big i"><b>'+oN+'</b><span>status lainnya</span></div>':"")+'</div><ul class="rc-cards">'+cards+'</ul></section>';
   /* timeline bulanan */
   var ys=M.days.map(function(x){return +x.d.slice(0,4)}).concat([+td.slice(0,4)]),Y0=Math.min.apply(null,ys),Y1=Math.max.apply(null,ys);
   if(!CU.ym)CU.ym=td.slice(0,7);
@@ -829,10 +831,11 @@ function cuRender(box){
   }
   var used={};M.days.forEach(function(x){x.p.forEach(function(q){var c=q[1]||CU_SCH[q[0]];if(c)used[c]=1})});
   var order=["M","C","CT","MD","I"].filter(function(c){return used[c]}).concat(Object.keys(used).filter(function(c){return !/^(M|C|CT|MD|I)$/.test(c)}));
-  var lg=order.map(function(c){return '<li><i class="'+(/^(M|C|CT|MD|I)$/.test(c)?c.toLowerCase():"u")+'"></i>'+esc(nm(c))+'</li>'}).join("")+'<li><i class="plan m"></i>Rencana (belum terjadi)</li>';
+  var lg=order.map(function(c){return '<li'+(KDS[c]?' title="'+esc(KDS[c])+'"':"")+'><i class="'+(/^(M|C|CT|MD|I)$/.test(c)?c.toLowerCase():"u")+'"></i>'+esc(nm(c))+'</li>'}).join("")+'<li><i class="plan m"></i>Rencana (belum terjadi)</li>';
+  var ket=order.filter(function(c){return KDS[c]}).map(function(c){return '<span><b>'+esc(nm(c))+'</b> ('+esc(c)+'): '+esc(KDS[c])+'</span>'}).join("");
   h+='<section class="rc-s"><h2>Jadwal harian<span>On site dan cuti per orang</span></h2><div class="cal rc-cal"><div class="cal-top"><div class="cal-title"><select id="cum" aria-label="Bulan">'+mo+'</select><select id="cuy" aria-label="Tahun">'+yo+'</select></div>'+
     '<div class="cal-nav" role="group" aria-label="Navigasi bulan"><button class="cb" type="button" data-cn="-12" aria-label="Tahun sebelumnya">«</button><button class="cb" type="button" data-cn="-1" aria-label="Bulan sebelumnya">‹</button><button class="cb txt" type="button" data-cn="today">Hari ini</button><button class="cb" type="button" data-cn="1" aria-label="Bulan berikutnya">›</button><button class="cb" type="button" data-cn="12" aria-label="Tahun berikutnya">»</button></div></div>'+
-    '<div class="rc-scroll"><div class="rc-grid" style="--dim:'+dim+'">'+hd+body+cnt+'</div></div><ul class="rc-lg" aria-label="Keterangan warna">'+lg+'</ul></div>'+
+    '<div class="rc-scroll"><div class="rc-grid" style="--dim:'+dim+'">'+hd+body+cnt+'</div></div><ul class="rc-lg" aria-label="Keterangan warna">'+lg+'</ul>'+(ket?'<p class="rc-ket">'+ket+'</p>':"")+'</div>'+
     (notes.length?'<ul class="rc-notes" aria-label="Catatan bulan ini">'+notes.map(function(o){return '<li><b>'+(+o.d.slice(8,10))+" "+MON[m-1].slice(0,3)+'</b>'+esc(o.t)+'</li>'}).join("")+'</ul>':"")+'</section>';
   /* tabel ringkasan */
   var rows=ppl.map(function(o,pi){
