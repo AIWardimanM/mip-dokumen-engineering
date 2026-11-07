@@ -140,7 +140,7 @@ blocks:[
 ["ul",[
 "Menampilkan desain pit tahunan dan disposal tahunan dalam bentuk 3D.",
 "Menampilkan target produksi batubara, *overburden*, *stripping ratio*, target coal, *composite distance*, dan kualitas batubara dalam periode bulanan.",
-"Menampilkan *Production Equipment Requirements* (PERE) dan *Equipment Capability*, rasio *equipment capability* minimal lebih besar ± 5% dari target produksi tahunan.",
+"Menampilkan *Production Equipment Requirements* (PERE) dan *Equipment Capability*, rasio *equipment capability* minimal ± 5% dari target produksi tahunan.",
 "Menampilkan kebutuhan disposal, *dewatering*, dan pengelolaan air tambang.",
 "Menampilkan rencana infrastruktur mulai dari desain jalan *hauling*, *workshop*, *open channel*, *drainage*, dsb yang termasuk dalam perencanaan tahunan.",
 "Menampilkan rencana area reklamasi tahunan.",
@@ -161,9 +161,9 @@ blocks:[
 "Menampilkan sequence penambangan triwulanan.",
 "Menampilkan kebutuhan disposal dan coal exposure.",
 "Menampilkan forecast pencapaian terhadap target Annual Plan.",
-"Setelah kegiatan operasional periode triwulan pertama telah memasuki hari ke-75 (atau pada *mid-month* bulan ke-2) maka kontraktor sudah harus membuat *update design quarterly* dengan tetap mengacu pada *yearly mine design* yang diberikan oleh PT MIP. *Update design map quarterly plan* juga harus dilengkapi dengan persyaratan kelengkapan perencanaan dan *design* tambang."]],
-["tl","Ilustrasi a. Memasuki Triwulan ke 1 (Januari – Desember)",[["Q1","Design 3D"],["Q2","Grid"],["Q3","Grid"],["Q4","Grid"]]],
-["tl","Ilustrasi b. Memasuki Triwulan ke 3 (Juli – Desember)",[["Q1","","a"],["Q2","","a"],["Q3","Design 3D"],["Q4","Grid"]]],
+"Setelah kegiatan operasional periode triwulan pertama telah memasuki hari ke-45 (atau pada *mid-month* bulan ke-2) maka kontraktor sudah harus membuat *update design quarterly* dengan tetap mengacu pada *yearly mine design* yang diberikan oleh PT MIP. *Update design map quarterly plan* juga harus dilengkapi dengan persyaratan kelengkapan perencanaan dan *design* tambang."]],
+["tl","Ilustrasi a. Memasuki Triwulan ke 1 (Januari – Maret)",[["Q1","Design 3D"],["Q2","Grid"],["Q3","Grid"],["Q4","Grid"]]],
+["tl","Ilustrasi b. Memasuki Triwulan ke 3 (Juli – September)",[["Q1","","a"],["Q2","","a"],["Q3","Design 3D"],["Q4","Grid"]]],
 
 ["p","3.5","**Three-Month Rolling Plan (3MRP)** adalah rencana operasional bergulir yang selalu mempertahankan horizon perencanaan tiga bulan ke depan (tidak mengikuti periode triwulanan) dan diperbarui secara berkala berdasarkan kondisi aktual lapangan untuk memastikan kesinambungan produksi dan kesiapan area kerja.","3MRP"],
 ["tbl","",["Parameter","Kriteria Minimum"],[
